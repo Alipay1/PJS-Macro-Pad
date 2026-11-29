@@ -43,3 +43,22 @@ export function wifiHitTest(d: Size, x: number, y: number, page: number, apCount
   }
   return NONE;
 }
+
+// File picker owns a snapshot revision; drawing and release hit-testing use the same rows.
+export const FILE_BACK=4100, FILE_PREV=4101, FILE_NEXT=4102, FILE_ROW=5000;
+export const fileRows=(height:number)=>Math.max(1,Math.floor((height-132)/56));
+export const fileGeometry=(d:Size)=>({back:bleBackRect(),prev:[14,d.height-59,56,49] as Rect,
+  next:[d.width-70,d.height-59,56,49] as Rect, row:(i:number):Rect=>[14,62+i*56,d.width-28,50]});
+export function fileHit(d:Size,x:number,y:number,page:number,count:number) {
+  const g=fileGeometry(d), rows=fileRows(d.height);
+  if(inside(g.back,x,y)) return FILE_BACK;
+  if(page>0 && inside(g.prev,x,y)) return FILE_PREV;
+  if((page+1)*rows<count && inside(g.next,x,y)) return FILE_NEXT;
+  for(let i=0;i<rows && page*rows+i<count;i++) if(inside(g.row(i),x,y)) return FILE_ROW+page*rows+i;
+  return NONE;
+}
+export function marqueeOffset(overflow:number,elapsed:number) {
+  if(overflow<=0) return 0;
+  const hold=900, sweep=overflow*25, t=elapsed%(2*hold+2*sweep);
+  return Math.round(t<hold?0:t<hold+sweep?(t-hold)/25:t<2*hold+sweep?overflow:overflow-(t-2*hold-sweep)/25);
+}

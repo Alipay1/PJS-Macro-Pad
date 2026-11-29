@@ -36,6 +36,7 @@ static const char *TAG = "macropad";
 
 /* Firmware pages remain available even without a readable TF card. */
 static mp_config *s_builtin;
+static char s_active_key[MP_PROFILE_KEY_MAX + 1]; /* empty for firmware-only layout */
 extern const char default_config[] asm("_binary_default_macropad_yaml_start");
 
 static bool prepare_reader_exit(void)
@@ -56,20 +57,17 @@ static void restart_ui(const char *failure_message)
     }
 }
 
-static void reload_config(mp_config **current, uint32_t *generation, bool ui_stopped,
+static void reload_config(const char *key, mp_config **current, uint32_t *generation,
                           const char *success_message, const char *failure_message)
 {
     mp_config_load_result_t loaded = { 0 };
     mp_config_diag_t diag;
-    esp_err_t err = mp_config_reload(s_builtin, &loaded, &diag);
+    esp_err_t err = mp_config_reload(key, s_builtin, &loaded, &diag);
     if (err == ESP_OK) {
-        if (!ui_stopped && !mp_ui_stop()) {
-            mp_config_free(loaded.config);
-            mp_system_note(failure_message);
-            return;
-        }
         mp_config *previous = *current;
         *current = loaded.config;
+        strcpy(s_active_key, loaded.key);
+        mp_bridge_active_profile(s_active_key);
         *generation = *generation + 1;
         mp_config_set_generation(loaded.config, *generation);
         mp_bridge_set_config(*current, *generation, "");
@@ -78,6 +76,7 @@ static void reload_config(mp_config **current, uint32_t *generation, bool ui_sto
         }
         ESP_LOGI(TAG, "reload: %u pages, %u keys, brightness %u", mp_config_page_count(*current),
                  mp_config_button_count(*current), mp_config_brightness(*current));
+        ESP_LOGI(TAG, "active YAML: %s", s_active_key);
         mp_system_set_brightness(mp_config_brightness(*current));
         mp_system_note(success_message);
         uint16_t rotation = mp_config_rotation(*current);
@@ -94,7 +93,7 @@ static void reload_config(mp_config **current, uint32_t *generation, bool ui_sto
     mp_bridge_set_error(message);
     /* A rejected card edit must not replace the live, known-good layout. */
     mp_system_note(failure_message);
-    if (ui_stopped) restart_ui(failure_message);
+    restart_ui(failure_message);
 }
 
 static void boot_stage(mp_boot_view_t *view, mp_boot_stage_t stage)
@@ -156,7 +155,7 @@ void app_main(void)
     boot_stage(&boot, MP_BOOT_CONFIG);
     if (!boot.no_card) {
         mp_config_load_result_t card;
-        err = mp_config_load_mounted(s_builtin, &card, &diag);
+        err = mp_config_load_mounted(loaded.key[0] ? loaded.key : MP_PROFILE_LEGACY, s_builtin, &card, &diag);
         if (err == ESP_OK) {
             mp_config_free(loaded.config);
             loaded = card;
@@ -184,7 +183,10 @@ void app_main(void)
     if (boot.no_touch) mp_bus_report(MP_TOUCH, touch_err, -1, -1);
     boot_stage(&boot, MP_BOOT_USB);
     TickType_t notice_at = xTaskGetTickCount();
+    strcpy(s_active_key, loaded.key);
+    ESP_LOGI(TAG, "active YAML: %s", s_active_key[0] ? s_active_key : "(builtin)");
     mp_bridge_begin(config, generation);
+    mp_bridge_active_profile(s_active_key);
     mp_bridge_set_config(config, generation, "");
     if (mp_hid_init() != ESP_OK) {
         ESP_LOGE(TAG, "HID init failed");
@@ -208,29 +210,39 @@ void app_main(void)
         if (ui_stopped && !now_msc) {
             /* The card is back with the application: pick up edits made from
              * the host while the reader was active. */
-            reload_config(&config, &generation, true, "配置已读取", "配置未更新");
+            reload_config(s_active_key[0] ? s_active_key : MP_PROFILE_LEGACY, &config, &generation, "配置已读取", "配置未更新");
         } else if (ui_stopped) {
             /* USB could not relinquish the card. Restore the settings UI
              * without attempting a filesystem read from the exported medium. */
             restart_ui("读卡器切换失败");
         }
         mp_bridge_set_usb(mp_hid_ready());
-        mp_bridge_request_t request = mp_bridge_take_request();
+        char key[MP_PROFILE_KEY_MAX + 1];
+        mp_bridge_request_t request = mp_bridge_take_request(key);
         if (request != MP_BRIDGE_REQUEST_NONE) {
             mp_card_retry_now(); /* an explicit save or load is never refused by the mount back-off */
-            if (now_msc) {
+            if (request == MP_BRIDGE_REQUEST_LIST) {
+                mp_profile_list_t list = {0};
+                esp_err_t err = now_msc ? ESP_ERR_INVALID_STATE : mp_profile_list(&list);
+                ESP_LOGI(TAG, "YAML file list: %u (%s)", (unsigned)list.count, esp_err_to_name(err));
+                mp_bridge_publish_profiles(&list, err);
+            } else if (now_msc) {
                 mp_bridge_set_error("读卡器模式占用 TF 卡，退出后再操作配置");
                 mp_system_note("请先退出读卡器");
             } else if (request == MP_BRIDGE_REQUEST_SAVE) {
                 esp_err_t err = config != NULL
-                    ? mp_config_save_sdcard(config, mp_system_brightness()) : ESP_ERR_INVALID_STATE;
+                    ? mp_config_save_sdcard(key, config, mp_system_brightness()) : ESP_ERR_INVALID_STATE;
                 mp_system_note(err == ESP_OK ? "配置已保存" : "配置保存失败");
-                if (err != ESP_OK) {
+                if (err == ESP_OK) {
+                    strcpy(s_active_key, key); mp_bridge_active_profile(key);
+                    ESP_LOGI(TAG, "saved YAML: %s", key);
+                } else {
                     ESP_LOGW(TAG, "configuration save failed: %s", esp_err_to_name(err));
                     mp_bridge_set_error("配置保存失败");
                 }
             } else {
-                reload_config(&config, &generation, false, "配置已读取", "配置读取失败");
+                if (prepare_reader_exit()) reload_config(key, &config, &generation, "配置已读取", "配置读取失败");
+                else mp_system_note("配置读取失败");
             }
         }
         if (++tick % 60 == 0) {

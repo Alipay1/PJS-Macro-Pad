@@ -17,7 +17,7 @@
 /* Callers may only address a regular name below the card root. */
 static bool valid_path(const char *path)
 {
-    if (!path || strncmp(path, MP_SD_ROOT "/", sizeof(MP_SD_ROOT)) || strlen(path) > 240) return false;
+    if (!path || strncmp(path, MP_SD_ROOT "/", sizeof(MP_SD_ROOT)) || strlen(path) > 300) return false;
     const char *p = path + sizeof(MP_SD_ROOT);
     for (;;) {
         size_t n = strcspn(p, "/");
@@ -83,18 +83,43 @@ esp_err_t mp_sd_read(const char *path, char **text, size_t *length, size_t limit
     esp_err_t err = mp_card_fs_begin();
     return err == ESP_OK ? mp_sd_read_mounted(path, NULL, text, length, limit) : err;
 }
+bool mp_sd_recovery_path(const char *path, bool previous, char *out, size_t size)
+{
+    if (!valid_path(path) || !out || !size) return false;
+    const char *leaf = strrchr(path, '/') + 1;
+    int n = strlen(leaf) <= 250 ? snprintf(out, size, "%s.%s", path, previous ? "prev" : "new") :
+        snprintf(out, size, "%.*s.mp-%s/%s", (int)(leaf - path), path, previous ? "prev" : "new", leaf);
+    return n >= 0 && (size_t)n < size;
+}
 /* FatFs rename does not replace an existing file. Stage and sync first; keep
  * the previous name recoverable across the two renames (or a power cut). */
 esp_err_t mp_sd_replace(const char *path, const char *text, size_t length)
 {
     if (!valid_path(path) || !text) return ESP_ERR_INVALID_ARG;
-    char staged[248], previous[248];
-    snprintf(staged, sizeof(staged), "%s.new", path);
-    snprintf(previous, sizeof(previous), "%s.prev", path);
+    char staged[308], previous[308];
+    const char *leaf = strrchr(path, '/') + 1;
+    /* FAT limits a component to 255 characters. For a full-length name keep
+     * its recovery siblings in a reserved directory rather than truncating it. */
+    bool long_name = strlen(leaf) > 250;
+    char stage_dir[308], prev_dir[308];
+    if (long_name) {
+        int prefix = (int)(leaf - path);
+        snprintf(stage_dir, sizeof(stage_dir), "%.*s.mp-new", prefix, path);
+        snprintf(prev_dir, sizeof(prev_dir), "%.*s.mp-prev", prefix, path);
+    }
+    if (!mp_sd_recovery_path(path, false, staged, sizeof(staged)) ||
+        !mp_sd_recovery_path(path, true, previous, sizeof(previous))) return ESP_ERR_INVALID_SIZE;
     esp_err_t err = mp_card_fs_begin();
     if (err != ESP_OK) return err;
     err = ESP_FAIL;
     struct stat st;
+    if (long_name) {
+#ifdef _WIN32
+        if ((mkdir(stage_dir) != 0 && errno != EEXIST) || (mkdir(prev_dir) != 0 && errno != EEXIST)) goto done;
+#else
+        if ((mkdir(stage_dir, 0777) != 0 && errno != EEXIST) || (mkdir(prev_dir, 0777) != 0 && errno != EEXIST)) goto done;
+#endif
+    }
     bool existing = stat(path, &st) == 0;
     if (!existing && errno != ENOENT) goto done;
     if (!existing && rename(previous, path) == 0) existing = true;

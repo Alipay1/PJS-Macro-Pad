@@ -16,12 +16,14 @@ import { clamp, nearestTurn, poolTurn, release, slots, spring, wheelRadius, wrap
 import { prepareTiles } from './tiles';
 import { KeyTile } from './keytile';
 import { BLE_BACK, BLE_TOGGLE, WIFI_AP, WIFI_BACK, WIFI_DISCONNECT, WIFI_NEXT, WIFI_PREV, WIFI_SCAN,
+  FILE_BACK, FILE_PREV, FILE_NEXT, FILE_ROW, fileHit, fileRows, fileGeometry, marqueeOffset,
   bleBackRect, bleHit, bleToggleRect, inside, wifiGeometry, wifiHitTest, wifiPageCount, wifiRowCount } from './panels';
 
 const readDeck = (): Deck => bridge().config();
 const readSettings = (): Settings => JSON.parse(bridge().settings());
 const number = (n: number) => n < 10 ? '0' + n : String(n);
 const equalSettings = (a: Settings, b: Settings) => a.brightness === b.brightness && a.msc === b.msc && a.busy === b.busy && a.message === b.message &&
+  a.activeKey===b.activeKey && a.filesRevision===b.filesRevision && a.filesScanning===b.filesScanning &&
   a.view === b.view && a.ble.state === b.ble.state && a.ble.enabled === b.ble.enabled && a.ble.reports === b.ble.reports && a.ble.errors === b.ble.errors &&
   a.wifi.revision === b.wifi.revision;
 const img = (x: number, y: number, size: number) => box([x,y,size,size]);
@@ -30,6 +32,20 @@ function Caption(p: { rect: Rect; value: string; font?: string; color?: number; 
   return <View class={p.align === 'end' ? 'flex-col justify-center items-end overflow-hidden' :
     p.align === 'center' ? 'flex-col justify-center items-center overflow-hidden' : 'flex-col justify-center items-start overflow-hidden'} style={box(p.rect)}>
     <Text class={p.font ?? 'text-base'} style={{textColor:p.color ?? text}}>{p.value}</Text>
+  </View>;
+}
+
+const basename=(key:string)=>key.slice(key.lastIndexOf('/')+1);
+// The baked text-sm slot (14px regular) measures the same glyphs that Text paints.
+function ScrollingName(p:{rect:Rect; value:string; color:number; end?:boolean}) {
+  const width=createMemo(()=>Math.ceil(getOps().measureText(p.value,1))+2);
+  const [offset,setOffset]=createSignal(0);
+  let epoch=0;
+  createEffect(()=>{p.value; p.rect[2]; epoch=bridge().nowMs(); setOffset(0);});
+  onFrame(()=>{const extra=width()-p.rect[2]; if(extra>0) setOffset(marqueeOffset(extra,bridge().nowMs()-epoch));});
+  return <View class="overflow-hidden" style={box(p.rect)}>
+    <Caption rect={[width()>p.rect[2]?-offset():0,0,Math.max(width(),p.rect[2]),p.rect[3]]}
+      align={p.end&&width()<=p.rect[2]?'end':undefined} font="text-sm" color={p.color} value={p.value}/>
   </View>;
 }
 
@@ -45,6 +61,12 @@ export default function App() {
   const [settings, setSettings] = createSignal(readSettings(), { equals: equalSettings });
   const [brightness, setBrightness] = createSignal(settings().brightness);
   const [position, setPosition] = createSignal(deck().page);
+  const [filePage,setFilePage]=createSignal(0);
+  const fileCount=()=>settings().filesScanning || settings().filesError ? 0 : settings().fileCount;
+  const filePages=()=>Math.max(1,Math.ceil(fileCount()/fileRows(first.height)));
+  let fileDown=NONE, fileRevision=0;
+  createEffect(()=>{ if(settings().view!==3 || settings().filesScanning) setFilePage(0); });
+  const pickerHit=(x:number,y:number)=>fileHit(first,x,y,filePage(),fileCount());
   const [wifiPage, setWifiPage] = createSignal(0);
   const [selectedAp, setSelectedAp] = createSignal(NONE);
   const [password, setPassword] = createSignal('');
@@ -106,6 +128,9 @@ export default function App() {
   createGesture({
     onDown(c) {
       const x = Math.round(c.x), y = Math.round(c.y);
+      if(panel() && settings().view===3) {
+        fileRevision=settings().filesRevision; fileDown=pickerHit(x,y); setPressed(fileDown); return;
+      }
       const code = panel() ? settings().view === 1 ? bleHit(deck(),x,y) : settings().view === 2 ? wifiHit(x,y) : bridge().settingsTouch(0,x,y) : bridge().touch(0,x,y);
       setPressed(code);
       wheelDown = !panel() && code === WHEEL; dragging = vertical = false;
@@ -115,7 +140,8 @@ export default function App() {
     onMove(c) {
       const x = Math.round(c.x), y = Math.round(c.y);
       if (panel()) {
-        if (settings().view === 1) setPressed(bleHit(deck(),x,y));
+        if (settings().view===3) {if(pickerHit(x,y)!==fileDown) {fileDown=NONE;setPressed(NONE);} }
+        else if (settings().view === 1) setPressed(bleHit(deck(),x,y));
         else if (settings().view === 2) setPressed(wifiHit(x,y));
         else {
           bridge().settingsTouch(3,x,y);
@@ -130,7 +156,16 @@ export default function App() {
     onUp(c) { batch(()=>{
       const x = Math.round(c.x), y = Math.round(c.y);
       if (panel()) {
-        if (settings().view === 1) {
+        if(settings().view===3) {
+          const code=pickerHit(x,y);
+          if(code===fileDown && code===FILE_BACK) bridge().settingsBack();
+          else if(code===fileDown && fileRevision===settings().filesRevision) {
+            if(code===FILE_PREV) setFilePage(p=>Math.max(0,p-1));
+            else if(code===FILE_NEXT) setFilePage(p=>Math.min(filePages()-1,p+1));
+            else if(code>=FILE_ROW) bridge().chooseFile(code-FILE_ROW,fileRevision);
+          }
+          fileDown=NONE;
+        } else if (settings().view === 1) {
           const code = bleHit(deck(),x,y);
           if (code === pressed() && code === BLE_BACK) bridge().settingsBack();
           else if (code === pressed() && code === BLE_TOGGLE) bridge().bleSetActive(!settings().ble.enabled);
@@ -164,6 +199,7 @@ export default function App() {
       setPressed(NONE); sync();
     }); },
     onCancel() {
+      fileDown=NONE;
       if (panel()) {
         if (settings().view === 0) bridge().settingsTouch(2,0,0);
       } else if (wheelDown) cancelWheel();
@@ -289,7 +325,9 @@ export default function App() {
         const r=()=>rect(id), off=()=>id!==CLOSE && (settings().busy && id!==MSC || settings().msc && (id===SAVE || id===LOAD));
         return <View class="overflow-hidden" style={{...box(r()),bgColor:pressed()===id?theme().tint:card,radius:14,borderWidth:1,borderColor:line}}>
           <Image src={icons[id]} style={img(16,(r()[3]-28)/2,28)}/>
-          <Caption rect={[54,0,r()[2]-70,r()[3]]} value={id===MSC?(settings().msc?'退出读卡器':'读卡器'):titles[id]} font="text-lg" color={off()?dim:text}/>
+          <Caption rect={[54,0,id===SAVE||id===LOAD?79:r()[2]-70,r()[3]]} value={id===MSC?(settings().msc?'退出读卡器':'读卡器'):titles[id]} font="text-lg" color={off()?dim:text}/>
+          <Show when={id===SAVE||id===LOAD}><ScrollingName rect={[139,0,r()[2]-152,r()[3]]} end color={off()?dim:theme().accent}
+            value={settings().activeKey?basename(settings().activeKey):'default_macropad.yaml（内置）'}/></Show>
           <Show when={id===MSC}><Caption rect={[r()[2]-135,0,115,r()[3]]} align="end" color={theme().accent} font="text-sm" value={settings().busy?'切换中':settings().msc?'已开启':'已关闭'}/></Show>
           <Show when={id===BLE}><Caption rect={[r()[2]-135,0,115,r()[3]]} align="end" color={theme().accent} font="text-sm" value={settings().ble.enabled?settings().ble.state===3?'已连接':'已开启':'已关闭'}/></Show>
           <Show when={id===WIFI}><Caption rect={[r()[2]-135,0,115,r()[3]]} align="end" color={theme().accent} font="text-sm" value={settings().wifi.connected?'已连接':settings().wifi.scanning?'扫描中':'Wi-Fi'}/></Show>
@@ -349,6 +387,30 @@ export default function App() {
       </Show>
     </View>;
   };
+  const FilesScreen=()=>{
+    const g=fileGeometry(first), rows=fileRows(first.height);
+    const names=createMemo(()=>fileCount()?bridge().files(filePage()*rows,rows,settings().filesRevision):[]);
+    return <View class="w-full h-full" style={{bgColor:ink}}>
+      <View style={{...box(g.back),bgColor:pressed()===FILE_BACK?theme().tint:card,radius:12}}><Image src={art.left} style={img(10,8,28)}/></View>
+      <Caption rect={[74,8,200,44]} value="选择配置" font="text-2xl"/>
+      <Caption rect={[first.width-200,8,182,44]} align="end" value="/sdcard/configs/" font="text-sm" color={muted}/>
+      <Index each={names()}>{(name,i)=>{
+        const r=g.row(i), active=()=>name()===settings().activeKey;
+        return <View style={{...box(r),bgColor:pressed()===FILE_ROW+filePage()*rows+i?theme().tint:card,radius:10,borderWidth:1,borderColor:active()?theme().accent:line}}>
+          <Image src={art.load} style={img(12,11,28)}/>
+          <ScrollingName rect={[52,0,r[2]-154,r[3]]} color={active()?theme().accent:text} value={basename(name())}/>
+          <Caption rect={[r[2]-98,0,85,r[3]]} align="end" font="text-sm" color={muted}
+            value={(active()?'✓ ':'')+(name().startsWith('configs/')?'configs/':'/')}/>
+        </View>;
+      }}</Index>
+      <Show when={!names().length}><Caption rect={[20,95,first.width-40,82]} align="center" color={muted}
+        value={settings().filesScanning?'正在读取':settings().filesError?'配置读取失败':'暂无 YAML 文件'}/></Show>
+      <Image src={art.left} style={{...img(g.prev[0]+14,g.prev[1]+10,28),opacity:filePage()>0?1:0.3}}/>
+      <Image src={art.right} style={{...img(g.next[0]+14,g.next[1]+10,28),opacity:filePage()+1<filePages()?1:0.3}}/>
+      <Caption rect={[84,first.height-59,first.width-168,49]} align="center" font="text-sm" color={muted}
+        value={(bits()&ERROR_BIT && settings().message==='配置读取失败'?'配置读取失败 · ':'')+`${filePage()+1} / ${filePages()} · 共 ${fileCount()} 个`}/>
+    </View>;
+  };
   const BleScreen = () => {
     const stateText=()=>['已关闭','正在启动','等待配对','已连接','启动失败'][settings().ble.state] ?? '未知';
     const toggle=()=>bleToggleRect(deck());
@@ -373,5 +435,5 @@ export default function App() {
       </View>
     </View>;
   };
-  return <Show when={panel()} fallback={<Home/>}><Show when={settings().view===0} fallback={<Show when={settings().view===1} fallback={<WifiScreen/>}><BleScreen/></Show>}><SettingsScreen/></Show></Show>;
+  return <Show when={panel()} fallback={<Home/>}><Show when={settings().view===0} fallback={<Show when={settings().view===1} fallback={<Show when={settings().view===3} fallback={<WifiScreen/>}><FilesScreen/></Show>}><BleScreen/></Show>}><SettingsScreen/></Show></Show>;
 }

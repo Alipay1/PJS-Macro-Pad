@@ -43,6 +43,11 @@ typedef struct {
     uint8_t settings_view;
     bool hold_active;
     mp_bridge_request_t request;
+    char active_key[MP_PROFILE_KEY_MAX + 1], requested_key[MP_PROFILE_KEY_MAX + 1];
+    mp_profile_list_t profiles;
+    uint32_t files_revision;
+    esp_err_t files_error;
+    bool files_scanning;
     mp_bridge_stats_t stats;
 } bridge_state_t;
 
@@ -614,7 +619,10 @@ static void settings_action_locked(int32_t control)
         s_state.request = MP_BRIDGE_REQUEST_SAVE;
         break;
     case MP_SETTINGS_LOAD:
-        s_state.request = MP_BRIDGE_REQUEST_LOAD;
+        if (s_state.request != MP_BRIDGE_REQUEST_NONE) break;
+        s_state.settings_view = 3;
+        s_state.files_scanning = true;
+        s_state.request = MP_BRIDGE_REQUEST_LIST;
         break;
     case MP_SETTINGS_BLE:
         s_state.settings_view = 1;
@@ -751,8 +759,13 @@ static JSValue js_settings(JSContext *ctx, JSValueConst this_val, int argc, JSVa
     mp_ble_status(&ble);
     lock();
     uint8_t view = s_state.settings_view;
-    unlock();
     JSValue obj = JS_NewObject(ctx);
+    JS_SetPropertyStr(ctx, obj, "activeKey", JS_NewString(ctx, s_state.active_key));
+    JS_SetPropertyStr(ctx, obj, "filesRevision", JS_NewUint32(ctx, s_state.files_revision));
+    JS_SetPropertyStr(ctx, obj, "filesScanning", JS_NewBool(ctx, s_state.files_scanning));
+    JS_SetPropertyStr(ctx, obj, "filesError", JS_NewInt32(ctx, s_state.files_error));
+    JS_SetPropertyStr(ctx, obj, "fileCount", JS_NewUint32(ctx, s_state.profiles.count));
+    unlock();
     JS_SetPropertyStr(ctx, obj, "brightness", JS_NewInt32(ctx, status.brightness));
     JS_SetPropertyStr(ctx, obj, "msc", JS_NewBool(ctx, status.msc));
     JS_SetPropertyStr(ctx, obj, "busy", JS_NewBool(ctx, status.busy));
@@ -768,6 +781,35 @@ static JSValue js_settings(JSContext *ctx, JSValueConst this_val, int argc, JSVa
     JSValue json = JS_JSONStringify(ctx, obj, JS_UNDEFINED, JS_UNDEFINED);
     JS_FreeValue(ctx, obj);
     return json;
+}
+
+/* The directory is enumerated on the main task, never a render tick. Only
+ * transfer the visible slice and re-check revision/index on activation. */
+static JSValue js_files(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv)
+{
+    uint32_t start, count, revision;
+    if (argc != 3 || JS_ToUint32(ctx,&start,argv[0]) || JS_ToUint32(ctx,&count,argv[1]) ||
+        JS_ToUint32(ctx,&revision,argv[2])) return JS_EXCEPTION;
+    JSValue array = JS_NewArray(ctx);
+    lock();
+    if (s_state.settings_view == 3 && !s_state.files_scanning && revision == s_state.files_revision)
+        for (size_t i = start; i < s_state.profiles.count && i - start < count && i - start < 32; ++i)
+            JS_SetPropertyUint32(ctx,array,i-start,JS_NewString(ctx,s_state.profiles.keys[i]));
+    unlock(); return array;
+}
+static JSValue js_choose_file(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv)
+{
+    uint32_t index, revision;
+    if (argc != 2 || JS_ToUint32(ctx,&index,argv[0]) || JS_ToUint32(ctx,&revision,argv[1])) return JS_FALSE;
+    lock();
+    bool ok = s_state.settings_open && s_state.settings_view == 3 && !s_state.files_scanning &&
+        !s_state.files_error && s_state.request == MP_BRIDGE_REQUEST_NONE && !mp_system_msc_active() &&
+        revision == s_state.files_revision && index < s_state.profiles.count;
+    if (ok) {
+        strcpy(s_state.requested_key, s_state.profiles.keys[index]);
+        s_state.request = MP_BRIDGE_REQUEST_LOAD;
+    }
+    unlock(); return JS_NewBool(ctx,ok);
 }
 
 static JSValue js_settings_back(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
@@ -872,7 +914,10 @@ static JSValue js_load_settings(JSContext *ctx, JSValueConst this_val, int argc,
     (void)argc;
     (void)argv;
     lock();
-    s_state.request = MP_BRIDGE_REQUEST_LOAD;
+    if (s_state.request == MP_BRIDGE_REQUEST_NONE) {
+        strcpy(s_state.requested_key, s_state.active_key);
+        s_state.request = MP_BRIDGE_REQUEST_LOAD;
+    }
     unlock();
     return JS_NewInt32(ctx, ESP_OK);
 }
@@ -883,7 +928,10 @@ static JSValue js_reload(JSContext *ctx, JSValueConst this_val, int argc, JSValu
     (void)argc;
     (void)argv;
     lock();
-    s_state.request = MP_BRIDGE_REQUEST_LOAD;
+    if (s_state.request == MP_BRIDGE_REQUEST_NONE) {
+        strcpy(s_state.requested_key, s_state.active_key);
+        s_state.request = MP_BRIDGE_REQUEST_LOAD;
+    }
     unlock();
     return JS_UNDEFINED;
 }
@@ -904,6 +952,8 @@ void mp_bridge_install(void *js_context)
     JS_SetPropertyStr(ctx, api, "touch", JS_NewCFunction(ctx, js_touch, "touch", 3));
     JS_SetPropertyStr(ctx, api, "reload", JS_NewCFunction(ctx, js_reload, "reload", 0));
     JS_SetPropertyStr(ctx, api, "settings", JS_NewCFunction(ctx, js_settings, "settings", 0));
+    JS_SetPropertyStr(ctx, api, "files", JS_NewCFunction(ctx, js_files, "files", 3));
+    JS_SetPropertyStr(ctx, api, "chooseFile", JS_NewCFunction(ctx, js_choose_file, "chooseFile", 2));
     JS_SetPropertyStr(ctx, api, "settingsBack", JS_NewCFunction(ctx, js_settings_back, "settingsBack", 0));
     JS_SetPropertyStr(ctx, api, "bleSetActive", JS_NewCFunction(ctx, js_ble_set_active, "bleSetActive", 1));
     JS_SetPropertyStr(ctx, api, "wifiScan", JS_NewCFunction(ctx, js_wifi_scan, "wifiScan", 0));
@@ -953,6 +1003,8 @@ void mp_bridge_begin(mp_config *config, uint32_t generation)
 void mp_bridge_set_config(mp_config *config, uint32_t generation, const char *error)
 {
     lock();
+    mp_profile_list_free(&s_state.profiles);
+    s_state.files_scanning = false; s_state.files_error = ESP_OK; ++s_state.files_revision;
     s_state.settings_open = s_state.settings_dragging = false;
     s_state.settings_view = 0;
     s_state.config = config;
@@ -1017,10 +1069,24 @@ uint16_t mp_bridge_page(void)
     return page;
 }
 
-mp_bridge_request_t mp_bridge_take_request(void)
+void mp_bridge_active_profile(const char *key)
+{
+    lock(); snprintf(s_state.active_key, sizeof(s_state.active_key), "%s", key); unlock();
+}
+void mp_bridge_publish_profiles(mp_profile_list_t *list, esp_err_t status)
+{
+    lock();
+    mp_profile_list_free(&s_state.profiles);
+    s_state.profiles = *list; *list = (mp_profile_list_t){0};
+    s_state.files_scanning = false; s_state.files_error = status; ++s_state.files_revision;
+    unlock();
+}
+mp_bridge_request_t mp_bridge_take_request(char key[MP_PROFILE_KEY_MAX + 1])
 {
     lock();
     mp_bridge_request_t request = s_state.request;
+    const char *name = request == MP_BRIDGE_REQUEST_LOAD ? s_state.requested_key : s_state.active_key;
+    strcpy(key, *name ? name : MP_PROFILE_LEGACY);
     s_state.request = MP_BRIDGE_REQUEST_NONE;
     unlock();
     return request;

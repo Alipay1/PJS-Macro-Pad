@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "mp_config.h"
+#include "mp_profiles_store.h"
 #include "esp_err.h"
 
 #ifdef __cplusplus
@@ -25,6 +26,7 @@ typedef enum {
     MP_BRIDGE_REQUEST_NONE,
     MP_BRIDGE_REQUEST_LOAD,
     MP_BRIDGE_REQUEST_SAVE,
+    MP_BRIDGE_REQUEST_LIST,
 } mp_bridge_request_t;
 
 /* Installs the current snapshot. The caller keeps ownership of `config` and
@@ -64,9 +66,11 @@ esp_err_t mp_bridge_test_settings(int control);
 #endif
 bool mp_bridge_trace_ready(void);
 uint16_t mp_bridge_page(void);
-mp_bridge_request_t mp_bridge_take_request(void);
+mp_bridge_request_t mp_bridge_take_request(char key[MP_PROFILE_KEY_MAX + 1]);
+void mp_bridge_active_profile(const char *key);
+/* Takes ownership of the freshly scanned list. */
+void mp_bridge_publish_profiles(mp_profile_list_t *list, esp_err_t status);
 void mp_bridge_stats(mp_bridge_stats_t *out);
-
 /* Called on the runtime task after the guest realm exists. */
 void mp_bridge_install(void *js_context);
 

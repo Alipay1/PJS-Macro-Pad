@@ -1,6 +1,6 @@
 # PJS Macro Pad YAML 编写指南
 
-TF 卡根目录的 `macropad.yaml` 定义屏幕设置、页面和键位。[模板文件](examples/template/macropad.yaml)新增「工作」页，替换内置「工具」页，两页可互相跳转。
+每份 YAML 是一个独立键表：它定义屏幕设置、页面和键位。新键表放在板载 TF 卡的 `configs/` 目录；原来的卡根目录 `macropad.yaml` 仍可使用。[模板文件](examples/template/macropad.yaml)新增「工作」页，替换内置「工具」页，两页可互相跳转。
 
 离线查阅时，将[文档包](README.md)所在的整个 `macropad-yaml` 文件夹复制到 TF 卡根目录。
 
@@ -87,8 +87,9 @@ pages:
 
 用 UTF-8 编码和空格缩进；整数字段不加引号，每个 `{…}` 或 `[…]` 写在一行内。整行注释以 `#` 开头。
 
-1. 将 `macropad.yaml` 保存到 FAT32 或 exFAT 格式的 TF 卡根目录。文件最多 64 KiB。
-2. 将模板的[工具页图标](examples/template/icons/design.png)复制到卡上的 `icons/design.png`。配置路径中的 `/sdcard/` 表示卡根目录。
-3. 用板载读卡器写卡时，等写入完成后点「退出读卡器」，键表会自动加载。用独立读卡器写卡时，插回开发板后点「设置 → 配置读取」。
+1. 在 TF 卡建立 `configs/`，放入一个或多个 `.yaml` / `.yml`（扩展名不区分大小写），如 `configs/work.yaml` 和 `configs/media.yml`。只枚举这个目录的直接文件，不递归子目录；卡根的兼容入口 `macropad.yaml` 也单独列出。每份文件至多 64 KiB；单个文件名至多 255 个 UTF-8 字节。
+2. 将模板的[工具页图标](examples/template/icons/design.png)复制到卡上的 `icons/design.png`。图片使用绝对路径 `/sdcard/...`，不会因 YAML 移到 `configs/` 改变。
+3. 退出板载读卡器后会重读**原来选中的**文件。首次切换到另一份，请点「设置 → 配置读取」，在文件列表中点对应行；立即进入加载画面，成功后显示该文件的 `start_page`。超过一屏用箭头翻页。文件不存在或 YAML 校验不通过时保留先前可用的键表，不把错误文件设为当前文件。
+4. 「配置读取」与「配置保存」按钮右侧显示当前文件名，过长会滚动。保存只回写当前文件（合并后的页面和当前亮度），不会覆盖目录里的其他键表。若显示 `default_macropad.yaml（内置）`，第一次保存写到卡根 `macropad.yaml`。重启优先重读已记住的文件；卡不可用时使用最近的有效 Flash 备份。
 
 参考：[双页配置示例](examples/custom-deck/macropad.yaml) · [字母图标实机效果](images/custom-ascii.png) · [图片图标实机效果](images/custom-image.png)。

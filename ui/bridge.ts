@@ -20,7 +20,7 @@ export type Deck = {
 export type BleStatus = { state: number; enabled: boolean; reports: number; errors: number };
 export type WifiAp = { ssid: string; rssi: number; channel: number; auth: number };
 export type WifiStatus = { state: number; revision: number; started: boolean; scanning: boolean; connected: boolean; ssid: string; ip: string; channel: number; reason: number; aps: WifiAp[] };
-export type Settings = { brightness: number; msc: boolean; busy: boolean; message: string; view: number; ble: BleStatus; wifi: WifiStatus };
+export type Settings = { activeKey:string; filesRevision:number; fileCount:number; filesScanning:boolean; filesError:number; brightness: number; msc: boolean; busy: boolean; message: string; view: number; ble: BleStatus; wifi: WifiStatus };
 interface MacropadBridge {
   config(): Deck;
   config(page: number): Pick<Deck,'page'|'rows'|'cols'|'keys'|'cell'>;
@@ -31,6 +31,8 @@ interface MacropadBridge {
   selectPage(index: number, generation: number): boolean;
   settingsTouch(phase: number, x: number, y: number): number;
   settings(): string;
+  files(start:number, count:number, revision:number): string[];
+  chooseFile(index:number, revision:number): boolean;
   settingsBack(): void;
   bleSetActive(active: boolean): number;
   wifiScan(): number;
