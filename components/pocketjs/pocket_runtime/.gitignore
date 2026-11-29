@@ -1,0 +1,3 @@
+lib/*
+!lib/esp32p4/
+lib/esp32p4/*

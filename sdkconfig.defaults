@@ -1,0 +1,47 @@
+CONFIG_IDF_TARGET="esp32p4"
+
+# Application, UI bundle and config backups need more than the 1 MiB default app slot.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# macropad.yaml uses a long file name, and exFAT also requires LFN support.
+CONFIG_FATFS_LFN_HEAP=y
+
+CONFIG_FREERTOS_HZ=1000
+
+# One HID interface with a keyboard and a consumer report ID; the card-reader
+# personality reuses the same stack with an MSC descriptor.
+CONFIG_TINYUSB_HID_COUNT=1
+CONFIG_TINYUSB_CDC_COUNT=0
+CONFIG_TINYUSB_MSC_ENABLED=y
+CONFIG_TINYUSB_MSC_BUFSIZE=8192
+
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# PocketJS: the guest boots on the main task and QuickJS allocates from PSRAM.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=131072
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Run code and read-only data from PSRAM instead of the 80 MHz DIO flash. Wheel replay:
+# guest time per drag frame 8.2 to 4.1 ms, page-switch tick 112.8 to 92.5 ms.
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y
+
+# AIC8800 prebuilt wireless firmware and NimBLE external-controller transport.
+CONFIG_LIBC_NEWLIB=y
+CONFIG_LWIP_IPV6=y
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+# Leave internal DMA heap for simultaneous SD/SPI and AIC8800 traffic.
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+# CONFIG_BT_NIMBLE_TRANSPORT_UART is not set
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+# CONFIG_BT_NIMBLE_ROLE_CENTRAL is not set
+# CONFIG_BT_NIMBLE_ROLE_OBSERVER is not set
+CONFIG_BT_NIMBLE_GATT_SERVER=y
+# CONFIG_BT_NIMBLE_GATT_CLIENT is not set
+CONFIG_BT_NIMBLE_HID_SERVICE=y
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_SC=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y

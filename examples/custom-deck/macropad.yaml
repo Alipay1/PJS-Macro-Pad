@@ -1,0 +1,37 @@
+# Copy this file and the icons/ directory to the FAT32 card root.
+version: 1
+start_page: work
+display: {rotation: 90, brightness: 65}
+pages:
+  - id: work
+    title: Work
+    color: "#3B82F6"
+    icon: {mode: ascii, value: W}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: Copy, highlight: true, action: {tap: [LEFT_CTRL, C]}}
+      - {at: [0, 1], label: Paste,  action: {tap: [LEFT_CTRL, V]}}
+      - {at: [0, 2], label: Save,   action: {tap: [LEFT_CTRL, S]}}
+      - {at: [0, 3], label: Find,   action: {tap: [LEFT_CTRL, F]}}
+      - {at: [0, 4], label: Undo,   action: {tap: [LEFT_CTRL, Z]}}
+      - {at: [1, 0], label: Left,   action: {hold: [LEFT]}}
+      - {at: [1, 1], label: Right,  action: {hold: [RIGHT]}}
+      - {at: [1, 2], label: Media,  action: {goto: media}}
+      - {at: [1, 3], label: Edit,   action: {goto: edit}}
+      - {at: [1, 4], label: Design, highlight: true, action: {goto: design}}
+  - id: design
+    title: Design
+    color: "#F59E0B"
+    icon: {mode: image, path: /sdcard/icons/design.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: F13,   action: {tap: [F13]}}
+      - {at: [0, 1], label: F14,   action: {tap: [F14]}}
+      - {at: [0, 2], label: F15,   action: {tap: [F15]}}
+      - {at: [0, 3], label: F16,   action: {tap: [F16]}}
+      - {at: [0, 4], label: F17,   action: {tap: [F17]}}
+      - {at: [1, 0], label: F18,   action: {tap: [F18]}}
+      - {at: [1, 1], label: F19,   action: {tap: [F19]}}
+      - {at: [1, 2], label: F20,   action: {tap: [F20]}}
+      - {at: [1, 3], label: Browser, action: {goto: web}}
+      - {at: [1, 4], label: Work, highlight: true, action: {goto: work}}

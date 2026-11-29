@@ -1,0 +1,7 @@
+# Only these six exports are private assets from the installed applications.
+/macropad-apps/altium.png
+/macropad-apps/solidcraft.png
+/macropad-apps/kicad.png
+/macropad-apps/word.png
+/macropad-apps/powerpoint.png
+/macropad-apps/excel.png

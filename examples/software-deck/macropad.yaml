@@ -1,0 +1,608 @@
+# Desktop defaults; focus the app/mode named on the page (GNOME for Linux).
+version: 1
+start_page: ad-sch
+display: {rotation: 90, brightness: 100}
+pages:
+  - id: ad-sch
+    title: "Altium Designer · 原理图编辑"
+    color: "#E0AC48"
+    icon: {mode: image, path: /sdcard/macropad-apps/altium.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "文字编辑", action: {tap: [F2]}}
+      - {at: [0, 1], label: "查找相似", action: {tap: [LEFT_SHIFT, F]}}
+      - {at: [0, 2], label: "重复粘贴", action: {tap: [LEFT_CTRL, R]}}
+      - {at: [0, 3], label: "左对齐", action: {tap: [LEFT_CTRL, LEFT_SHIFT, L]}}
+      - {at: [0, 4], label: "右对齐", action: {tap: [LEFT_CTRL, LEFT_SHIFT, R]}}
+      - {at: [1, 0], label: "水平等距", action: {tap: [LEFT_CTRL, LEFT_SHIFT, H]}}
+      - {at: [1, 1], label: "切换网格", action: {tap: [G]}}
+      - {at: [1, 2], label: "逆时针转", action: {tap: [SPACE]}}
+      - {at: [1, 3], label: "顺时针转", action: {tap: [LEFT_SHIFT, SPACE]}}
+      - {at: [1, 4], label: "放置属性", action: {tap: [TAB]}}
+  - id: ad-view
+    title: "Altium Designer · PCB 视图"
+    color: "#E0AC48"
+    icon: {mode: image, path: /sdcard/macropad-apps/altium.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "板规划", action: {tap: [1]}}
+      - {at: [0, 1], label: "二维布局", action: {tap: [2]}}
+      - {at: [0, 2], label: "三维布局", action: {tap: [3]}}
+      - {at: [0, 3], label: "翻转板面", action: {tap: [LEFT_CTRL, F]}}
+      - {at: [0, 4], label: "单层显示", action: {tap: [LEFT_SHIFT, S]}}
+      - {at: [1, 0], label: "层与颜色", action: {tap: [L]}}
+      - {at: [1, 1], label: "切换单位", action: {tap: [Q]}}
+      - {at: [1, 2], label: "两点测距", action: {tap: [LEFT_CTRL, M]}}
+      - {at: [1, 3], label: "刷新显示", action: {tap: [END]}}
+      - {at: [1, 4], label: "查看违规", action: {tap: [LEFT_SHIFT, V]}}
+  - id: ad-route
+    title: "Altium Designer · PCB 布线"
+    color: "#E0AC48"
+    icon: {mode: image, path: /sdcard/macropad-apps/altium.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "开始布线", action: {tap: [LEFT_CTRL, W]}}
+      - {at: [0, 1], label: "布线属性", action: {tap: [TAB]}}
+      - {at: [0, 2], label: "选择线宽", action: {tap: [LEFT_SHIFT, W]}}
+      - {at: [0, 3], label: "过孔尺寸", action: {tap: [LEFT_SHIFT, V]}}
+      - {at: [0, 4], label: "拐角模式", action: {sequence: [{down: LEFT_SHIFT}, {down: SPACE}, {up: SPACE}, {up: LEFT_SHIFT}]}}
+      - {at: [1, 0], label: "拐角方向", action: {tap: [SPACE]}}
+      - {at: [1, 1], label: "避障模式", action: {tap: [LEFT_SHIFT, R]}}
+      - {at: [1, 2], label: "选择信号层", action: {tap: [LEFT_CTRL, L]}}
+      - {at: [1, 3], label: "同层加孔", action: {tap: [2]}}
+      - {at: [1, 4], label: "撤回线段", action: {tap: [BACKSPACE]}}
+  - id: sc-sketch
+    title: "SolidCraft · 草图"
+    color: "#56C0B0"
+    icon: {mode: image, path: /sdcard/macropad-apps/solidcraft.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "直线", action: {tap: [L]}}
+      - {at: [0, 1], label: "两点矩形", action: {tap: [R]}}
+      - {at: [0, 2], label: "中心圆", action: {tap: [C]}}
+      - {at: [0, 3], label: "标注尺寸", action: {tap: [D]}}
+      - {at: [0, 4], label: "构造几何", action: {tap: [X]}}
+      - {at: [1, 0], label: "偏移", action: {tap: [O]}}
+      - {at: [1, 1], label: "修剪", action: {tap: [T]}}
+      - {at: [1, 2], label: "变换", action: {tap: [G]}}
+      - {at: [1, 3], label: "投影", action: {tap: [P]}}
+      - {at: [1, 4], label: "重复命令", action: {tap: [LEFT_SHIFT, R]}}
+  - id: sc-solid
+    title: "SolidCraft · 实体建模"
+    color: "#56C0B0"
+    icon: {mode: image, path: /sdcard/macropad-apps/solidcraft.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "拉伸", action: {tap: [E]}}
+      - {at: [0, 1], label: "圆角", action: {tap: [F]}}
+      - {at: [0, 2], label: "打孔", action: {tap: [H]}}
+      - {at: [0, 3], label: "推拉", action: {tap: [Q]}}
+      - {at: [0, 4], label: "移动复制", action: {tap: [M]}}
+      - {at: [1, 0], label: "创建关节", action: {tap: [J]}}
+      - {at: [1, 1], label: "测量", action: {tap: [I]}}
+      - {at: [1, 2], label: "外观", action: {tap: [A]}}
+      - {at: [1, 3], label: "命令搜索", action: {tap: [S]}}
+      - {at: [1, 4], label: "显隐选中", action: {tap: [V]}}
+  - id: sc-view
+    title: "SolidCraft · 视图"
+    color: "#56C0B0"
+    icon: {mode: image, path: /sdcard/macropad-apps/solidcraft.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "适合窗口", action: {tap: [F6]}}
+      - {at: [0, 1], label: "前视", action: {tap: [LEFT_CTRL, 1]}}
+      - {at: [0, 2], label: "后视", action: {tap: [LEFT_CTRL, 2]}}
+      - {at: [0, 3], label: "左视", action: {tap: [LEFT_CTRL, 3]}}
+      - {at: [0, 4], label: "右视", action: {tap: [LEFT_CTRL, 4]}}
+      - {at: [1, 0], label: "顶视", action: {tap: [LEFT_CTRL, 5]}}
+      - {at: [1, 1], label: "底视", action: {tap: [LEFT_CTRL, 6]}}
+      - {at: [1, 2], label: "等轴测", action: {tap: [LEFT_CTRL, 7]}}
+      - {at: [1, 3], label: "下一标签", action: {tap: [LEFT_CTRL, TAB]}}
+      - {at: [1, 4], label: "上一标签", action: {tap: [LEFT_CTRL, LEFT_SHIFT, TAB]}}
+  - id: ki-sch
+    title: "KiCad · 原理图"
+    color: "#77A9F7"
+    icon: {mode: image, path: /sdcard/macropad-apps/kicad.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "放置符号", action: {tap: [A]}}
+      - {at: [0, 1], label: "电源符号", action: {tap: [P]}}
+      - {at: [0, 2], label: "画导线", action: {tap: [W]}}
+      - {at: [0, 3], label: "画总线", action: {tap: [B]}}
+      - {at: [0, 4], label: "连接点", action: {tap: [J]}}
+      - {at: [1, 0], label: "未连接标志", action: {tap: [Q]}}
+      - {at: [1, 1], label: "网络标签", action: {tap: [L]}}
+      - {at: [1, 2], label: "全局标签", action: {tap: [LEFT_CTRL, L]}}
+      - {at: [1, 3], label: "层次标签", action: {tap: [H]}}
+      - {at: [1, 4], label: "元件属性", action: {tap: [E]}}
+  - id: ki-pcb
+    title: "KiCad · PCB 布局"
+    color: "#77A9F7"
+    icon: {mode: image, path: /sdcard/macropad-apps/kicad.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "放置封装", action: {tap: [A]}}
+      - {at: [0, 1], label: "查找并移动", action: {tap: [T]}}
+      - {at: [0, 2], label: "移动", action: {tap: [M]}}
+      - {at: [0, 3], label: "精确移动", action: {tap: [LEFT_SHIFT, M]}}
+      - {at: [0, 4], label: "逆时针转", action: {tap: [R]}}
+      - {at: [1, 0], label: "顺时针转", action: {tap: [LEFT_SHIFT, R]}}
+      - {at: [1, 1], label: "翻面", action: {tap: [F]}}
+      - {at: [1, 2], label: "封装属性", action: {tap: [E]}}
+      - {at: [1, 3], label: "填充铜区", action: {tap: [B]}}
+      - {at: [1, 4], label: "三维查看", action: {tap: [LEFT_ALT, 3]}}
+  - id: ki-route
+    title: "KiCad · PCB 布线"
+    color: "#77A9F7"
+    icon: {mode: image, path: /sdcard/macropad-apps/kicad.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "单线布线", action: {tap: [X]}}
+      - {at: [0, 1], label: "差分对", action: {tap: [6]}}
+      - {at: [0, 2], label: "放置通孔", action: {tap: [V]}}
+      - {at: [0, 3], label: "下一线宽", action: {tap: [W]}}
+      - {at: [0, 4], label: "上一线宽", action: {tap: [LEFT_SHIFT, W]}}
+      - {at: [1, 0], label: "切换姿态", action: {tap: [SLASH]}}
+      - {at: [1, 1], label: "45度拖动", action: {tap: [D]}}
+      - {at: [1, 2], label: "自由拖动", action: {tap: [G]}}
+      - {at: [1, 3], label: "尝试完成", action: {tap: [F]}}
+      - {at: [1, 4], label: "清除填充", action: {tap: [LEFT_CTRL, B]}}
+  - id: wd-edit
+    title: "Word · 编辑与查找"
+    color: "#6EA8FE"
+    icon: {mode: image, path: /sdcard/macropad-apps/word.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "撤销", action: {tap: [LEFT_CTRL, Z]}}
+      - {at: [0, 1], label: "重做", action: {tap: [LEFT_CTRL, Y]}}
+      - {at: [0, 2], label: "剪切", action: {tap: [LEFT_CTRL, X]}}
+      - {at: [0, 3], label: "复制", action: {tap: [LEFT_CTRL, C]}}
+      - {at: [0, 4], label: "粘贴", action: {tap: [LEFT_CTRL, V]}}
+      - {at: [1, 0], label: "全选", action: {tap: [LEFT_CTRL, A]}}
+      - {at: [1, 1], label: "查找", action: {tap: [LEFT_CTRL, F]}}
+      - {at: [1, 2], label: "替换", action: {tap: [LEFT_CTRL, H]}}
+      - {at: [1, 3], label: "定位", action: {tap: [LEFT_CTRL, G]}}
+      - {at: [1, 4], label: "插入链接", action: {tap: [LEFT_CTRL, K]}}
+  - id: wd-font
+    title: "Word · 字体格式"
+    color: "#6EA8FE"
+    icon: {mode: image, path: /sdcard/macropad-apps/word.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "加粗", action: {tap: [LEFT_CTRL, B]}}
+      - {at: [0, 1], label: "斜体", action: {tap: [LEFT_CTRL, I]}}
+      - {at: [0, 2], label: "下划线", action: {tap: [LEFT_CTRL, U]}}
+      - {at: [0, 3], label: "字体对话框", action: {tap: [LEFT_CTRL, D]}}
+      - {at: [0, 4], label: "字号加一点", action: {tap: [LEFT_CTRL, RIGHTBRACE]}}
+      - {at: [1, 0], label: "字号减一点", action: {tap: [LEFT_CTRL, LEFTBRACE]}}
+      - {at: [1, 1], label: "清除字符格式", action: {tap: [LEFT_CTRL, SPACE]}}
+      - {at: [1, 2], label: "切换大小写", action: {tap: [LEFT_SHIFT, F3]}}
+      - {at: [1, 3], label: "仅词下划线", action: {tap: [LEFT_CTRL, LEFT_SHIFT, W]}}
+      - {at: [1, 4], label: "双下划线", action: {tap: [LEFT_CTRL, LEFT_SHIFT, D]}}
+  - id: wd-para
+    title: "Word · 段落与样式"
+    color: "#6EA8FE"
+    icon: {mode: image, path: /sdcard/macropad-apps/word.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "左对齐", action: {tap: [LEFT_CTRL, L]}}
+      - {at: [0, 1], label: "居中", action: {tap: [LEFT_CTRL, E]}}
+      - {at: [0, 2], label: "右对齐", action: {tap: [LEFT_CTRL, R]}}
+      - {at: [0, 3], label: "两端对齐", action: {tap: [LEFT_CTRL, J]}}
+      - {at: [0, 4], label: "单倍行距", action: {tap: [LEFT_CTRL, 1]}}
+      - {at: [1, 0], label: "双倍行距", action: {tap: [LEFT_CTRL, 2]}}
+      - {at: [1, 1], label: "1.5倍行距", action: {tap: [LEFT_CTRL, 5]}}
+      - {at: [1, 2], label: "标题一级", action: {tap: [LEFT_CTRL, LEFT_ALT, 1]}}
+      - {at: [1, 3], label: "标题二级", action: {tap: [LEFT_CTRL, LEFT_ALT, 2]}}
+      - {at: [1, 4], label: "项目符号", action: {tap: [LEFT_CTRL, LEFT_SHIFT, L]}}
+  - id: pp-edit
+    title: "PowerPoint · 幻灯片编辑"
+    color: "#F18F6D"
+    icon: {mode: image, path: /sdcard/macropad-apps/powerpoint.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "新建幻灯片", action: {tap: [LEFT_CTRL, M]}}
+      - {at: [0, 1], label: "复制当前页", action: {tap: [LEFT_CTRL, LEFT_SHIFT, D]}}
+      - {at: [0, 2], label: "复制对象", action: {tap: [LEFT_CTRL, D]}}
+      - {at: [0, 3], label: "组合", action: {tap: [LEFT_CTRL, G]}}
+      - {at: [0, 4], label: "取消组合", action: {tap: [LEFT_CTRL, LEFT_SHIFT, G]}}
+      - {at: [1, 0], label: "插入链接", action: {tap: [LEFT_CTRL, K]}}
+      - {at: [1, 1], label: "选择性粘贴", action: {tap: [LEFT_CTRL, LEFT_ALT, V]}}
+      - {at: [1, 2], label: "撤销", action: {tap: [LEFT_CTRL, Z]}}
+      - {at: [1, 3], label: "重做", action: {tap: [LEFT_CTRL, Y]}}
+      - {at: [1, 4], label: "保存", action: {tap: [LEFT_CTRL, S]}}
+  - id: pp-show
+    title: "PowerPoint · 放映控制"
+    color: "#F18F6D"
+    icon: {mode: image, path: /sdcard/macropad-apps/powerpoint.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "从头放映", action: {tap: [F5]}}
+      - {at: [0, 1], label: "当前页放映", action: {tap: [LEFT_SHIFT, F5]}}
+      - {at: [0, 2], label: "演讲者视图", action: {tap: [LEFT_ALT, F5]}}
+      - {at: [0, 3], label: "下一步", action: {tap: [RIGHT]}}
+      - {at: [0, 4], label: "上一步", action: {tap: [LEFT]}}
+      - {at: [1, 0], label: "黑屏", action: {tap: [B]}}
+      - {at: [1, 1], label: "白屏", action: {tap: [W]}}
+      - {at: [1, 2], label: "画笔", action: {tap: [LEFT_CTRL, P]}}
+      - {at: [1, 3], label: "箭头指针", action: {tap: [LEFT_CTRL, A]}}
+      - {at: [1, 4], label: "结束放映", action: {tap: [ESCAPE]}}
+  - id: xl-cell
+    title: "Excel · 单元格编辑"
+    color: "#61CA93"
+    icon: {mode: image, path: /sdcard/macropad-apps/excel.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "编辑单元格", action: {tap: [F2]}}
+      - {at: [0, 1], label: "单元格格式", action: {tap: [LEFT_CTRL, 1]}}
+      - {at: [0, 2], label: "向下填充", action: {tap: [LEFT_CTRL, D]}}
+      - {at: [0, 3], label: "向右填充", action: {tap: [LEFT_CTRL, R]}}
+      - {at: [0, 4], label: "当天日期", action: {tap: [LEFT_CTRL, SEMICOLON]}}
+      - {at: [1, 0], label: "当前时间", action: {tap: [LEFT_CTRL, LEFT_SHIFT, SEMICOLON]}}
+      - {at: [1, 1], label: "单元格换行", action: {tap: [LEFT_ALT, ENTER]}}
+      - {at: [1, 2], label: "填充选区", action: {tap: [LEFT_CTRL, ENTER]}}
+      - {at: [1, 3], label: "查找", action: {tap: [LEFT_CTRL, F]}}
+      - {at: [1, 4], label: "替换", action: {tap: [LEFT_CTRL, H]}}
+  - id: xl-nav
+    title: "Excel · 工作表导航"
+    color: "#61CA93"
+    icon: {mode: image, path: /sdcard/macropad-apps/excel.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "上一工作表", action: {tap: [LEFT_CTRL, PAGEUP]}}
+      - {at: [0, 1], label: "下一工作表", action: {tap: [LEFT_CTRL, PAGEDOWN]}}
+      - {at: [0, 2], label: "新工作表", action: {tap: [LEFT_SHIFT, F11]}}
+      - {at: [0, 3], label: "工作表开头", action: {tap: [LEFT_CTRL, HOME]}}
+      - {at: [0, 4], label: "末用单元格", action: {tap: [LEFT_CTRL, END]}}
+      - {at: [1, 0], label: "整行选择", action: {tap: [LEFT_SHIFT, SPACE]}}
+      - {at: [1, 1], label: "整列选择", action: {tap: [LEFT_CTRL, SPACE]}}
+      - {at: [1, 2], label: "向下至边界", action: {tap: [LEFT_CTRL, DOWN]}}
+      - {at: [1, 3], label: "向右至边界", action: {tap: [LEFT_CTRL, RIGHT]}}
+      - {at: [1, 4], label: "定位", action: {tap: [F5]}}
+  - id: xl-data
+    title: "Excel · 公式与数据"
+    color: "#61CA93"
+    icon: {mode: image, path: /sdcard/macropad-apps/excel.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "自动求和", action: {tap: [LEFT_ALT, EQUAL]}}
+      - {at: [0, 1], label: "插入函数", action: {tap: [LEFT_SHIFT, F3]}}
+      - {at: [0, 2], label: "切换引用", action: {tap: [F4]}}
+      - {at: [0, 3], label: "显示公式", action: {tap: [LEFT_CTRL, GRAVE]}}
+      - {at: [0, 4], label: "重算全部", action: {tap: [LEFT_CTRL, LEFT_ALT, F9]}}
+      - {at: [1, 0], label: "重算当前表", action: {tap: [LEFT_SHIFT, F9]}}
+      - {at: [1, 1], label: "创建表格", action: {tap: [LEFT_CTRL, T]}}
+      - {at: [1, 2], label: "切换筛选", action: {tap: [LEFT_CTRL, LEFT_SHIFT, L]}}
+      - {at: [1, 3], label: "筛选下拉", action: {tap: [LEFT_ALT, DOWN]}}
+      - {at: [1, 4], label: "百分比格式", action: {tap: [LEFT_CTRL, LEFT_SHIFT, 5]}}
+  - id: win-system
+    title: "Windows · 系统工具"
+    color: "#57B8FF"
+    icon: {mode: image, path: /sdcard/macropad-apps/windows.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "资源管理器", action: {tap: [LEFT_GUI, E]}}
+      - {at: [0, 1], label: "系统设置", action: {tap: [LEFT_GUI, I]}}
+      - {at: [0, 2], label: "系统搜索", action: {tap: [LEFT_GUI, S]}}
+      - {at: [0, 3], label: "运行", action: {tap: [LEFT_GUI, R]}}
+      - {at: [0, 4], label: "任务管理器", action: {tap: [LEFT_CTRL, LEFT_SHIFT, ESCAPE]}}
+      - {at: [1, 0], label: "区域截图", action: {tap: [LEFT_GUI, LEFT_SHIFT, S]}}
+      - {at: [1, 1], label: "剪贴历史", action: {tap: [LEFT_GUI, V]}}
+      - {at: [1, 2], label: "锁屏", action: {tap: [LEFT_GUI, L]}}
+      - {at: [1, 3], label: "快速设置", action: {tap: [LEFT_GUI, A]}}
+      - {at: [1, 4], label: "投影模式", action: {tap: [LEFT_GUI, P]}}
+  - id: win-desktop
+    title: "Windows · 窗口与桌面"
+    color: "#57B8FF"
+    icon: {mode: image, path: /sdcard/macropad-apps/windows.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "任务视图", action: {tap: [LEFT_GUI, TAB]}}
+      - {at: [0, 1], label: "新建桌面", action: {tap: [LEFT_CTRL, LEFT_GUI, D]}}
+      - {at: [0, 2], label: "左侧桌面", action: {tap: [LEFT_CTRL, LEFT_GUI, LEFT]}}
+      - {at: [0, 3], label: "右侧桌面", action: {tap: [LEFT_CTRL, LEFT_GUI, RIGHT]}}
+      - {at: [0, 4], label: "关闭桌面", action: {tap: [LEFT_CTRL, LEFT_GUI, F4]}}
+      - {at: [1, 0], label: "窗口靠左", action: {tap: [LEFT_GUI, LEFT]}}
+      - {at: [1, 1], label: "窗口靠右", action: {tap: [LEFT_GUI, RIGHT]}}
+      - {at: [1, 2], label: "最大化", action: {tap: [LEFT_GUI, UP]}}
+      - {at: [1, 3], label: "切换窗口", action: {tap: [LEFT_ALT, TAB]}}
+      - {at: [1, 4], label: "显示桌面", action: {tap: [LEFT_GUI, D]}}
+  - id: win-files
+    title: "Windows · 资源管理器"
+    color: "#57B8FF"
+    icon: {mode: image, path: /sdcard/macropad-apps/windows.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "地址栏", action: {tap: [LEFT_ALT, D]}}
+      - {at: [0, 1], label: "搜索文件", action: {tap: [LEFT_CTRL, F]}}
+      - {at: [0, 2], label: "上级目录", action: {tap: [LEFT_ALT, UP]}}
+      - {at: [0, 3], label: "后退", action: {tap: [LEFT_ALT, LEFT]}}
+      - {at: [0, 4], label: "前进", action: {tap: [LEFT_ALT, RIGHT]}}
+      - {at: [1, 0], label: "新建文件夹", action: {tap: [LEFT_CTRL, LEFT_SHIFT, N]}}
+      - {at: [1, 1], label: "重命名", action: {tap: [F2]}}
+      - {at: [1, 2], label: "文件属性", action: {tap: [LEFT_ALT, ENTER]}}
+      - {at: [1, 3], label: "预览窗格", action: {tap: [LEFT_ALT, P]}}
+      - {at: [1, 4], label: "刷新", action: {tap: [F5]}}
+  - id: gnome-shell
+    title: "Linux GNOME · 桌面"
+    color: "#F0BF58"
+    icon: {mode: image, path: /sdcard/macropad-apps/linux.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "应用列表", action: {tap: [LEFT_GUI, A]}}
+      - {at: [0, 1], label: "运行命令", action: {tap: [LEFT_ALT, F2]}}
+      - {at: [0, 2], label: "切换应用", action: {tap: [LEFT_GUI, TAB]}}
+      - {at: [0, 3], label: "同应用换窗", action: {tap: [LEFT_GUI, GRAVE]}}
+      - {at: [0, 4], label: "通知列表", action: {tap: [LEFT_GUI, V]}}
+      - {at: [1, 0], label: "截图工具", action: {tap: [PRINTSCREEN]}}
+      - {at: [1, 1], label: "窗口截图", action: {tap: [LEFT_ALT, PRINTSCREEN]}}
+      - {at: [1, 2], label: "全屏截图", action: {tap: [LEFT_SHIFT, PRINTSCREEN]}}
+      - {at: [1, 3], label: "屏幕录制", action: {tap: [LEFT_CTRL, LEFT_SHIFT, LEFT_ALT, R]}}
+      - {at: [1, 4], label: "锁屏", action: {tap: [LEFT_GUI, L]}}
+  - id: gnome-windows
+    title: "Linux GNOME · 工作区"
+    color: "#F0BF58"
+    icon: {mode: image, path: /sdcard/macropad-apps/linux.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "上个工作区", action: {tap: [LEFT_GUI, PAGEUP]}}
+      - {at: [0, 1], label: "下个工作区", action: {tap: [LEFT_GUI, PAGEDOWN]}}
+      - {at: [0, 2], label: "移到上一区", action: {tap: [LEFT_SHIFT, LEFT_GUI, PAGEUP]}}
+      - {at: [0, 3], label: "移到下一区", action: {tap: [LEFT_SHIFT, LEFT_GUI, PAGEDOWN]}}
+      - {at: [0, 4], label: "隐藏窗口", action: {tap: [LEFT_GUI, H]}}
+      - {at: [1, 0], label: "窗口靠左", action: {tap: [LEFT_GUI, LEFT]}}
+      - {at: [1, 1], label: "窗口靠右", action: {tap: [LEFT_GUI, RIGHT]}}
+      - {at: [1, 2], label: "最大化", action: {tap: [LEFT_GUI, UP]}}
+      - {at: [1, 3], label: "还原窗口", action: {tap: [LEFT_GUI, DOWN]}}
+      - {at: [1, 4], label: "窗口菜单", action: {tap: [LEFT_ALT, SPACE]}}
+  - id: gnome-terminal
+    title: "Linux GNOME · 终端"
+    color: "#F0BF58"
+    icon: {mode: image, path: /sdcard/macropad-apps/linux.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "新建标签", action: {tap: [LEFT_CTRL, LEFT_SHIFT, T]}}
+      - {at: [0, 1], label: "关闭标签", action: {tap: [LEFT_CTRL, LEFT_SHIFT, W]}}
+      - {at: [0, 2], label: "上个标签", action: {tap: [LEFT_CTRL, PAGEUP]}}
+      - {at: [0, 3], label: "下个标签", action: {tap: [LEFT_CTRL, PAGEDOWN]}}
+      - {at: [0, 4], label: "新建窗口", action: {tap: [LEFT_CTRL, LEFT_SHIFT, N]}}
+      - {at: [1, 0], label: "复制选区", action: {tap: [LEFT_CTRL, LEFT_SHIFT, C]}}
+      - {at: [1, 1], label: "粘贴", action: {tap: [LEFT_CTRL, LEFT_SHIFT, V]}}
+      - {at: [1, 2], label: "查找文本", action: {tap: [LEFT_CTRL, LEFT_SHIFT, F]}}
+      - {at: [1, 3], label: "查找下个", action: {tap: [LEFT_CTRL, LEFT_SHIFT, G]}}
+      - {at: [1, 4], label: "切换全屏", action: {tap: [F11]}}
+  - id: vim-move
+    title: "Vim · 光标移动"
+    color: "#66C78B"
+    icon: {mode: image, path: /sdcard/macropad-apps/vim.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "向左", action: {tap: [H]}}
+      - {at: [0, 1], label: "向下", action: {tap: [J]}}
+      - {at: [0, 2], label: "向上", action: {tap: [K]}}
+      - {at: [0, 3], label: "向右", action: {tap: [L]}}
+      - {at: [0, 4], label: "文件末行", action: {tap: [LEFT_SHIFT, G]}}
+      - {at: [1, 0], label: "上个词首", action: {tap: [B]}}
+      - {at: [1, 1], label: "下个词首", action: {tap: [W]}}
+      - {at: [1, 2], label: "词尾", action: {tap: [E]}}
+      - {at: [1, 3], label: "行首", action: {tap: [0]}}
+      - {at: [1, 4], label: "行末", action: {tap: [LEFT_SHIFT, 4]}}
+  - id: vim-mode
+    title: "Vim · 模式与插入"
+    color: "#66C78B"
+    icon: {mode: image, path: /sdcard/macropad-apps/vim.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "普通模式", action: {tap: [ESCAPE]}}
+      - {at: [0, 1], label: "光标前插", action: {tap: [I]}}
+      - {at: [0, 2], label: "光标后插", action: {tap: [A]}}
+      - {at: [0, 3], label: "行首插入", action: {sequence: [{down: G}, {up: G}, {down: LEFT_SHIFT}, {down: I}, {up: I}, {up: LEFT_SHIFT}]}}
+      - {at: [0, 4], label: "行末追加", action: {tap: [LEFT_SHIFT, A]}}
+      - {at: [1, 0], label: "下方开行", action: {tap: [O]}}
+      - {at: [1, 1], label: "上方开行", action: {tap: [LEFT_SHIFT, O]}}
+      - {at: [1, 2], label: "字符选择", action: {tap: [V]}}
+      - {at: [1, 3], label: "整行选择", action: {tap: [LEFT_SHIFT, V]}}
+      - {at: [1, 4], label: "矩形选择", action: {tap: [LEFT_CTRL, Q]}}
+  - id: vim-edit
+    title: "Vim · 修改与查找"
+    color: "#66C78B"
+    icon: {mode: image, path: /sdcard/macropad-apps/vim.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "撤销", action: {tap: [U]}}
+      - {at: [0, 1], label: "重做", action: {tap: [LEFT_CTRL, R]}}
+      - {at: [0, 2], label: "重复修改", action: {tap: [DOT]}}
+      - {at: [0, 3], label: "删除字符", action: {tap: [X]}}
+      - {at: [0, 4], label: "删至行末", action: {tap: [LEFT_SHIFT, D]}}
+      - {at: [1, 0], label: "后粘贴", action: {tap: [P]}}
+      - {at: [1, 1], label: "前粘贴", action: {tap: [LEFT_SHIFT, P]}}
+      - {at: [1, 2], label: "正向查找", action: {tap: [SLASH]}}
+      - {at: [1, 3], label: "同向匹配", action: {tap: [N]}}
+      - {at: [1, 4], label: "反向匹配", action: {tap: [LEFT_SHIFT, N]}}
+  - id: ps-tools
+    title: "Photoshop · 常用工具"
+    color: "#58BEFF"
+    icon: {mode: image, path: /sdcard/macropad-apps/photoshop.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "移动", action: {tap: [V]}}
+      - {at: [0, 1], label: "选框", action: {tap: [M]}}
+      - {at: [0, 2], label: "套索", action: {tap: [L]}}
+      - {at: [0, 3], label: "裁剪", action: {tap: [C]}}
+      - {at: [0, 4], label: "吸管", action: {tap: [I]}}
+      - {at: [1, 0], label: "画笔", action: {tap: [B]}}
+      - {at: [1, 1], label: "橡皮擦", action: {tap: [E]}}
+      - {at: [1, 2], label: "仿制图章", action: {tap: [S]}}
+      - {at: [1, 3], label: "钢笔", action: {tap: [P]}}
+      - {at: [1, 4], label: "文字", action: {tap: [T]}}
+  - id: ps-layers
+    title: "Photoshop · 图层选区"
+    color: "#58BEFF"
+    icon: {mode: image, path: /sdcard/macropad-apps/photoshop.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "新建图层", action: {tap: [LEFT_CTRL, LEFT_SHIFT, N]}}
+      - {at: [0, 1], label: "复制为层", action: {tap: [LEFT_CTRL, J]}}
+      - {at: [0, 2], label: "图层编组", action: {tap: [LEFT_CTRL, G]}}
+      - {at: [0, 3], label: "取消编组", action: {tap: [LEFT_CTRL, LEFT_SHIFT, G]}}
+      - {at: [0, 4], label: "向下合并", action: {tap: [LEFT_CTRL, E]}}
+      - {at: [1, 0], label: "全部选择", action: {tap: [LEFT_CTRL, A]}}
+      - {at: [1, 1], label: "取消选择", action: {tap: [LEFT_CTRL, D]}}
+      - {at: [1, 2], label: "反向选择", action: {tap: [LEFT_CTRL, LEFT_SHIFT, I]}}
+      - {at: [1, 3], label: "重选选区", action: {tap: [LEFT_CTRL, LEFT_SHIFT, D]}}
+      - {at: [1, 4], label: "自由变换", action: {tap: [LEFT_CTRL, T]}}
+  - id: ps-brush
+    title: "Photoshop · 画笔与视图"
+    color: "#58BEFF"
+    icon: {mode: image, path: /sdcard/macropad-apps/photoshop.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "缩小笔尖", action: {tap: [LEFTBRACE]}}
+      - {at: [0, 1], label: "放大笔尖", action: {tap: [RIGHTBRACE]}}
+      - {at: [0, 2], label: "交换前后景", action: {tap: [X]}}
+      - {at: [0, 3], label: "默认黑白", action: {tap: [D]}}
+      - {at: [0, 4], label: "抓手工具", action: {tap: [H]}}
+      - {at: [1, 0], label: "适合窗口", action: {tap: [LEFT_CTRL, 0]}}
+      - {at: [1, 1], label: "实际像素", action: {tap: [LEFT_CTRL, 1]}}
+      - {at: [1, 2], label: "缩放工具", action: {tap: [Z]}}
+      - {at: [1, 3], label: "显隐面板", action: {tap: [TAB]}}
+      - {at: [1, 4], label: "屏幕模式", action: {tap: [F]}}
+  - id: pr-play
+    title: "Premiere · 播放导航"
+    color: "#B7A5FF"
+    icon: {mode: image, path: /sdcard/macropad-apps/premiere.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "播放暂停", action: {tap: [SPACE]}}
+      - {at: [0, 1], label: "倒放", action: {tap: [J]}}
+      - {at: [0, 2], label: "停止", action: {tap: [K]}}
+      - {at: [0, 3], label: "正放", action: {tap: [L]}}
+      - {at: [0, 4], label: "匹配帧", action: {tap: [F]}}
+      - {at: [1, 0], label: "上一帧", action: {tap: [LEFT]}}
+      - {at: [1, 1], label: "下一帧", action: {tap: [RIGHT]}}
+      - {at: [1, 2], label: "上个剪辑点", action: {tap: [UP]}}
+      - {at: [1, 3], label: "下个剪辑点", action: {tap: [DOWN]}}
+      - {at: [1, 4], label: "序列开头", action: {tap: [HOME]}}
+  - id: pr-mark
+    title: "Premiere · 出入点与标记"
+    color: "#B7A5FF"
+    icon: {mode: image, path: /sdcard/macropad-apps/premiere.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "设置入点", action: {tap: [I]}}
+      - {at: [0, 1], label: "设置出点", action: {tap: [O]}}
+      - {at: [0, 2], label: "标记剪辑", action: {tap: [X]}}
+      - {at: [0, 3], label: "清除出入点", action: {tap: [LEFT_CTRL, LEFT_SHIFT, X]}}
+      - {at: [0, 4], label: "添加标记", action: {tap: [M]}}
+      - {at: [1, 0], label: "转到入点", action: {tap: [LEFT_SHIFT, I]}}
+      - {at: [1, 1], label: "转到出点", action: {tap: [LEFT_SHIFT, O]}}
+      - {at: [1, 2], label: "上个标记", action: {tap: [LEFT_CTRL, LEFT_SHIFT, M]}}
+      - {at: [1, 3], label: "下个标记", action: {tap: [LEFT_SHIFT, M]}}
+      - {at: [1, 4], label: "清选中标记", action: {tap: [LEFT_CTRL, LEFT_ALT, M]}}
+  - id: pr-edit
+    title: "Premiere · 时间线剪辑"
+    color: "#B7A5FF"
+    icon: {mode: image, path: /sdcard/macropad-apps/premiere.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "添加剪切", action: {tap: [LEFT_CTRL, K]}}
+      - {at: [0, 1], label: "全轨剪切", action: {tap: [LEFT_CTRL, LEFT_SHIFT, K]}}
+      - {at: [0, 2], label: "视频转场", action: {tap: [LEFT_CTRL, D]}}
+      - {at: [0, 3], label: "音频转场", action: {tap: [LEFT_CTRL, LEFT_SHIFT, D]}}
+      - {at: [0, 4], label: "切换吸附", action: {tap: [S]}}
+      - {at: [1, 0], label: "插入素材", action: {tap: [COMMA]}}
+      - {at: [1, 1], label: "覆盖素材", action: {tap: [DOT]}}
+      - {at: [1, 2], label: "音频增益", action: {tap: [G]}}
+      - {at: [1, 3], label: "速度时长", action: {tap: [LEFT_CTRL, R]}}
+      - {at: [1, 4], label: "波纹删除", action: {tap: [LEFT_ALT, BACKSPACE]}}
+  - id: pi-stage
+    title: "Illusion · 舞台与播放"
+    color: "#E79EDB"
+    icon: {mode: image, path: /sdcard/macropad-apps/illusion.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "播放暂停", action: {tap: [SPACE]}}
+      - {at: [0, 1], label: "上一帧", action: {tap: [PAGEUP]}}
+      - {at: [0, 2], label: "下一帧", action: {tap: [PAGEDOWN]}}
+      - {at: [0, 3], label: "退十帧", action: {tap: [LEFT_SHIFT, LEFT]}}
+      - {at: [0, 4], label: "进十帧", action: {tap: [LEFT_SHIFT, RIGHT]}}
+      - {at: [1, 0], label: "首帧", action: {tap: [HOME]}}
+      - {at: [1, 1], label: "末帧", action: {tap: [END]}}
+      - {at: [1, 2], label: "适合舞台", action: {tap: [F]}}
+      - {at: [1, 3], label: "运动模糊", action: {tap: [LEFT_CTRL, B]}}
+      - {at: [1, 4], label: "切换 2D/3D", action: {tap: [LEFT_CTRL, W]}}
+  - id: pi-project
+    title: "Illusion · 工程与布局"
+    color: "#E79EDB"
+    icon: {mode: image, path: /sdcard/macropad-apps/illusion.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "新建工程", action: {tap: [LEFT_CTRL, N]}}
+      - {at: [0, 1], label: "打开工程", action: {tap: [LEFT_CTRL, O]}}
+      - {at: [0, 2], label: "保存工程", action: {tap: [LEFT_CTRL, S]}}
+      - {at: [0, 3], label: "另存为", action: {tap: [LEFT_CTRL, LEFT_SHIFT, S]}}
+      - {at: [0, 4], label: "显隐预设", action: {tap: [LEFT_CTRL, TAB]}}
+      - {at: [1, 0], label: "默认布局", action: {tap: [LEFT_CTRL, 1]}}
+      - {at: [1, 1], label: "编辑布局", action: {tap: [LEFT_CTRL, 2]}}
+      - {at: [1, 2], label: "创建布局", action: {tap: [LEFT_CTRL, 3]}}
+      - {at: [1, 3], label: "浏览布局", action: {tap: [LEFT_CTRL, 4]}}
+      - {at: [1, 4], label: "撤销", action: {tap: [LEFT_CTRL, Z]}}
+  - id: ai-tools
+    title: "Illustrator · 绘图"
+    color: "#FFAB53"
+    icon: {mode: image, path: /sdcard/macropad-apps/illustrator.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "选择", action: {tap: [V]}}
+      - {at: [0, 1], label: "直接选择", action: {tap: [A]}}
+      - {at: [0, 2], label: "钢笔", action: {tap: [P]}}
+      - {at: [0, 3], label: "铅笔", action: {tap: [N]}}
+      - {at: [0, 4], label: "画笔", action: {tap: [B]}}
+      - {at: [1, 0], label: "矩形", action: {tap: [M]}}
+      - {at: [1, 1], label: "椭圆", action: {tap: [L]}}
+      - {at: [1, 2], label: "文字", action: {tap: [T]}}
+      - {at: [1, 3], label: "吸管", action: {tap: [I]}}
+      - {at: [1, 4], label: "画板", action: {tap: [LEFT_SHIFT, O]}}
+  - id: ai-object
+    title: "Illustrator · 对象"
+    color: "#FFAB53"
+    icon: {mode: image, path: /sdcard/macropad-apps/illustrator.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "前贴", action: {tap: [LEFT_CTRL, F]}}
+      - {at: [0, 1], label: "后贴", action: {tap: [LEFT_CTRL, B]}}
+      - {at: [0, 2], label: "原位粘贴", action: {tap: [LEFT_CTRL, LEFT_SHIFT, V]}}
+      - {at: [0, 3], label: "编组", action: {tap: [LEFT_CTRL, G]}}
+      - {at: [0, 4], label: "取消编组", action: {tap: [LEFT_CTRL, LEFT_SHIFT, G]}}
+      - {at: [1, 0], label: "前移一层", action: {tap: [LEFT_CTRL, RIGHTBRACE]}}
+      - {at: [1, 1], label: "后移一层", action: {tap: [LEFT_CTRL, LEFTBRACE]}}
+      - {at: [1, 2], label: "置于顶层", action: {tap: [LEFT_CTRL, LEFT_SHIFT, RIGHTBRACE]}}
+      - {at: [1, 3], label: "置于底层", action: {tap: [LEFT_CTRL, LEFT_SHIFT, LEFTBRACE]}}
+      - {at: [1, 4], label: "连接路径", action: {tap: [LEFT_CTRL, J]}}
+  - id: amd-record
+    title: "AMD · 录制与回放"
+    color: "#F98077"
+    icon: {mode: image, path: /sdcard/macropad-apps/amd.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "录制开关", action: {tap: [LEFT_CTRL, LEFT_SHIFT, E]}}
+      - {at: [0, 1], label: "保存回放", action: {tap: [LEFT_CTRL, LEFT_SHIFT, S]}}
+      - {at: [0, 2], label: "截图", action: {tap: [LEFT_CTRL, LEFT_SHIFT, I]}}
+      - {at: [0, 3], label: "保存 GIF", action: {tap: [LEFT_CTRL, LEFT_SHIFT, J]}}
+      - {at: [0, 4], label: "游戏内回放", action: {tap: [LEFT_CTRL, LEFT_SHIFT, U]}}
+      - {at: [1, 0], label: "驱动面板", action: {tap: [LEFT_ALT, R]}}
+      - {at: [1, 1], label: "麦克风开关", action: {tap: [LEFT_CTRL, LEFT_SHIFT, M]}}
+      - {at: [1, 2], label: "摄像头开关", action: {tap: [LEFT_CTRL, LEFT_SHIFT, C]}}
+      - {at: [1, 3], label: "性能显示", action: {tap: [LEFT_CTRL, LEFT_SHIFT, O]}}
+  - id: nv-record
+    title: "NVIDIA · 录制与回放"
+    color: "#A0D860"
+    icon: {mode: image, path: /sdcard/macropad-apps/nvidia.png}
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: "录制开关", action: {tap: [LEFT_ALT, F9]}}
+      - {at: [0, 1], label: "保存回放", action: {tap: [LEFT_ALT, F10]}}
+      - {at: [0, 2], label: "截图", action: {tap: [LEFT_ALT, F1]}}
+      - {at: [0, 3], label: "回放开关", action: {tap: [LEFT_SHIFT, LEFT_ALT, F10]}}
+      - {at: [1, 0], label: "录制面板", action: {tap: [LEFT_ALT, Z]}}
+      - {at: [1, 1], label: "性能显示", action: {tap: [LEFT_ALT, R]}}

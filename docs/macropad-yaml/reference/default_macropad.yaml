@@ -1,0 +1,76 @@
+version: 1
+start_page: edit
+display:
+  rotation: 90
+  brightness: 100
+pages:
+  - id: edit
+    title: 编辑
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: 复制, highlight: true, action: {tap: [LEFT_CTRL, C]}}
+      - {at: [0, 1], label: 粘贴, action: {tap: [LEFT_CTRL, V]}}
+      - {at: [0, 2], label: 剪切, action: {tap: [LEFT_CTRL, X]}}
+      - {at: [0, 3], label: 撤销, action: {tap: [LEFT_CTRL, Z]}}
+      - {at: [0, 4], label: 重做, action: {tap: [LEFT_CTRL, Y]}}
+      - {at: [1, 0], label: 保存, action: {tap: [LEFT_CTRL, S]}}
+      - {at: [1, 1], label: 全选, action: {tap: [LEFT_CTRL, A]}}
+      - {at: [1, 2], label: 查找, action: {tap: [LEFT_CTRL, F]}}
+      - {at: [1, 3], label: 向左, action: {hold: [LEFT]}}
+      - {at: [1, 4], label: 向右, action: {hold: [RIGHT]}}
+  - id: tools
+    title: 工具
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: F13, highlight: true, action: {tap: [F13]}}
+      - {at: [0, 1], label: F14, action: {tap: [F14]}}
+      - {at: [0, 2], label: F15, action: {tap: [F15]}}
+      - {at: [0, 3], label: F16, action: {tap: [F16]}}
+      - {at: [0, 4], label: F17, action: {tap: [F17]}}
+      - {at: [1, 0], label: F18, action: {tap: [F18]}}
+      - {at: [1, 1], label: F19, action: {tap: [F19]}}
+      - {at: [1, 2], label: F20, action: {tap: [F20]}}
+      - {at: [1, 3], label: F21, action: {tap: [F21]}}
+      - {at: [1, 4], label: F22, action: {tap: [F22]}}
+  - id: media
+    title: 媒体
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: 播放暂停, highlight: true, action: {consumer: PLAY_PAUSE}}
+      - {at: [0, 1], label: 上一曲, action: {consumer: PREV_TRACK}}
+      - {at: [0, 2], label: 下一曲, action: {consumer: NEXT_TRACK}}
+      - {at: [0, 3], label: 停止, action: {consumer: STOP_TRACK}}
+      - {at: [0, 4], label: 静音, action: {consumer: MUTE}}
+      - {at: [1, 0], label: 降低音量, action: {consumer: VOLUME_DOWN}}
+      - {at: [1, 1], label: 提高音量, action: {consumer: VOLUME_UP}}
+      - {at: [1, 2], label: 快退, action: {consumer: REWIND}}
+      - {at: [1, 3], label: 快进, action: {consumer: FAST_FORWARD}}
+      - {at: [1, 4], label: 降低亮度, action: {consumer: BRIGHTNESS_DOWN}}
+  - id: web
+    title: 浏览器
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: 新标签, highlight: true, action: {tap: [LEFT_CTRL, T]}}
+      - {at: [0, 1], label: 重开标签, action: {tap: [LEFT_CTRL, LEFT_SHIFT, T]}}
+      - {at: [0, 2], label: 地址栏, action: {tap: [LEFT_CTRL, L]}}
+      - {at: [0, 3], label: 后退, action: {tap: [LEFT_ALT, LEFT]}}
+      - {at: [0, 4], label: 前进, action: {tap: [LEFT_ALT, RIGHT]}}
+      - {at: [1, 0], label: 查找, action: {tap: [LEFT_CTRL, F]}}
+      - {at: [1, 1], label: 刷新, action: {tap: [LEFT_CTRL, R]}}
+      - {at: [1, 2], label: 关闭标签, action: {tap: [LEFT_CTRL, W]}}
+      - {at: [1, 3], label: 上一标签, action: {tap: [LEFT_CTRL, LEFT_SHIFT, TAB]}}
+      - {at: [1, 4], label: 下一标签, action: {tap: [LEFT_CTRL, TAB]}}
+  - id: slides
+    title: 演示
+    grid: {rows: 2, cols: 5}
+    keys:
+      - {at: [0, 0], label: 开始放映, highlight: true, action: {tap: [F5]}}
+      - {at: [0, 1], label: 当前页放映, action: {tap: [LEFT_SHIFT, F5]}}
+      - {at: [0, 2], label: 结束放映, action: {tap: [ESCAPE]}}
+      - {at: [0, 3], label: 上一步, action: {tap: [PAGEUP]}}
+      - {at: [0, 4], label: 下一步, action: {tap: [PAGEDOWN]}}
+      - {at: [1, 0], label: 第一页, action: {tap: [HOME]}}
+      - {at: [1, 1], label: 最后一页, action: {tap: [END]}}
+      - {at: [1, 2], label: 黑屏, action: {tap: [B]}}
+      - {at: [1, 3], label: 白屏, action: {tap: [W]}}
+      - {at: [1, 4], label: 画笔, action: {tap: [LEFT_CTRL, P]}}

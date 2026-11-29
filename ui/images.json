@@ -1,0 +1,62 @@
+{
+  "icons/bluetooth.png": {
+    "linear": true
+  },
+  "icons/card.png": {
+    "linear": true
+  },
+  "icons/left.png": {
+    "linear": true
+  },
+  "icons/load.png": {
+    "linear": true
+  },
+  "icons/reload.png": {
+    "linear": true
+  },
+  "icons/right.png": {
+    "linear": true
+  },
+  "icons/save.png": {
+    "linear": true
+  },
+  "icons/settings.png": {
+    "linear": true
+  },
+  "icons/sun.png": {
+    "linear": true
+  },
+  "icons/wifi.png": {
+    "linear": true
+  },
+  "icons/wheel-edit-on.png": {
+    "psm": 0
+  },
+  "icons/wheel-edit.png": {
+    "psm": 0
+  },
+  "icons/wheel-media-on.png": {
+    "psm": 0
+  },
+  "icons/wheel-media.png": {
+    "psm": 0
+  },
+  "icons/wheel-slides-on.png": {
+    "psm": 0
+  },
+  "icons/wheel-slides.png": {
+    "psm": 0
+  },
+  "icons/wheel-tools-on.png": {
+    "psm": 0
+  },
+  "icons/wheel-tools.png": {
+    "psm": 0
+  },
+  "icons/wheel-web-on.png": {
+    "psm": 0
+  },
+  "icons/wheel-web.png": {
+    "psm": 0
+  }
+}

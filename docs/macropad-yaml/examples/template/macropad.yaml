@@ -1,0 +1,31 @@
+version: 1
+start_page: work
+display: {rotation: 90, brightness: 70}
+pages:
+  - id: work
+    title: 工作
+    color: "#3B82F6"
+    icon: {mode: ascii, value: W}
+    grid: {rows: 2, cols: 2}
+    keys:
+      - {at: [0, 0], label: 复制, highlight: true, action: {tap: [LEFT_CTRL, C]}}
+      - {at: [0, 1], label: 向左, action: {hold: [LEFT]}}
+      - {at: [1, 0], label: 静音, action: {consumer: MUTE}}
+      - {at: [1, 1], label: 工具, highlight: true, action: {goto: tools}}
+
+  # tools 与内置工具页同名，替换整页。
+  - id: tools
+    title: 工具
+    icon: {mode: image, path: /sdcard/icons/design.png}
+    grid: {rows: 2, cols: 2}
+    keys:
+      - at: [0, 0]
+        label: Vim gg
+        action:
+          sequence:
+            - down: G
+            - up: G
+            - down: G
+            - up: G
+      - {at: [0, 1], label: Esc, action: {tap: ['kbd:0x29']}}
+      - {at: [1, 0], label: 工作, highlight: true, action: {goto: work}}

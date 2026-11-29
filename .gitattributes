@@ -1,0 +1,13 @@
+* text=auto
+*.sh text eol=lf
+*.a binary
+*.pkb binary
+*.bin binary
+
+# Source artwork, image decoder fixtures and font subsets are byte-exact.
+*.png binary
+*.gif binary
+*.jpg binary
+*.bmp binary
+*.ico binary
+*.ttf binary

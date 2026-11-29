@@ -1,0 +1,34 @@
+{
+  "format": "pocket-host/2",
+  "id": "pjs-macro-pad-landscape",
+  "platform": "esp-idf",
+  "form": "takeover",
+  "cadences": [
+    60,
+    30
+  ],
+  "display": {
+    "logicalViewports": [
+      [
+        854,
+        480
+      ]
+    ],
+    "presentations": [
+      "native"
+    ],
+    "rasterDensity": 1,
+    "animation": "repaint"
+  },
+  "panel": {
+    "primary": [
+      480,
+      854
+    ]
+  },
+  "capabilities": [
+    "input.touch",
+    "text.glyphs.baked"
+  ],
+  "hostAbi": 12
+}
