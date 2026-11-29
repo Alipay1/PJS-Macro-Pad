@@ -4,7 +4,8 @@
 
 | 资料 | 用途 |
 | --- | --- |
-| [编写指南](macropad-yaml-guide.md) | 查看文件选择与保存、键帽高亮、五种按键动作、切页历史及加载步骤。 |
+| [旧键表升级指南](navigation-profiles-guide.md) | 保留卡根原件，另建多文件键表，配置 N×M 导航并在板上验收。 |
+| [编写指南](macropad-yaml-guide.md) | 查看顶部导航网格、文件选择与保存、键帽高亮、五种按键动作、切页历史及加载步骤。 |
 | [完整模板](examples/template/macropad.yaml) | 可直接编辑的 YAML，演示多个高亮键、组合键、按住、连续点按、媒体键和切页。 |
 | [键名表](reference/keynames.md) | 查普通键、修饰键、媒体键的名称、别名和 HID 用法码。 |
 | [内置键表](reference/default_macropad.yaml) | 查五个内置页面的 ID、键位和动作。 |

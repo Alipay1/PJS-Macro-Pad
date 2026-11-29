@@ -56,6 +56,14 @@ USB 按键专项用 `MP_BOARD_HIL=ON`、`MP_HIL_KEY_CAPTURE=ON` 编译。连接 
 python tools/navigation_smoke.py -p COM3 --yaml captures/macropad.yaml -o captures/navigation
 ```
 
+顶部导航和多文件选择专项使用 `MP_BOARD_HIL` 与 `MP_HIL_SETTINGS`。`MPUI x y` 输入逻辑像素坐标，经过真实 guest 的触摸链；只接受标题栏、齿轮、已打开的下拉窗或设置界面，拒绝普通键帽坐标。`MPUI STATE` 是只读状态，`MPUI FILE n` 只读列表中第 n 项（从 0 开始）。先在已确认身份的 TF 卡上备份原件，安装独立的长文件名、多屏导航键表，并在电脑保留这份 YAML 的读回副本。示例：
+
+```sh
+python tools/profile_navigation_smoke.py -p COM3 --profile configs/workstation-software-shortcuts-and-page-navigation-profile.yaml --yaml captures/on-card-copy.yaml -o captures/profile-nav
+```
+
+可选 `--bad configs/broken.yaml` 验证拒绝无效文件；`--scratch configs/fixture.yml` 只对**明确指定的测试副本**执行保存。脚本采集 CRC 校验的原始 LCD dump，检查首末跳转与页号角标、两端开合、历史、文件选择加载画面、长名字两处滚动，以及当前文件的回读。正式构建不提供 `MPUI`。
+
 其他测试按需运行，串口号换成实际端口：
 
 ```sh

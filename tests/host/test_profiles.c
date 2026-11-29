@@ -18,7 +18,7 @@ esp_err_t esp_partition_write(const esp_partition_t *p,size_t o,const void *d,si
 esp_err_t esp_partition_erase_range(const esp_partition_t *p,size_t o,size_t n){assert(o+n<=p->size);memset(p->bytes+o,255,n);return ESP_OK;}
 static uint32_t crc32_slot(const void *data,size_t n){uint32_t c=~0u;const uint8_t *p=data;
     while(n--){c^=*p++;for(int b=0;b<8;b++)c=(c>>1)^(0xedb88320u & (uint32_t)-(int32_t)(c&1));}return ~c;}
-static const char doc[]="version: 1\nstart_page: test\npages:\n  - {id: test, grid: {rows: 1, cols: 1}, keys: []}\n";
+static const char doc[]="version: 1\nstart_page: test\nnavigation: {grid: {rows: 1, cols: 2}, pages: [test]}\npages:\n  - {id: test, grid: {rows: 1, cols: 1}, keys: []}\n";
 static void write_file(const char *p,const char *s){FILE *f=fopen(p,"wb");assert(f);assert(fwrite(s,1,strlen(s),f)==strlen(s));assert(!fclose(f));}
 static void subdir(const char *p){
 #ifdef _WIN32
@@ -47,7 +47,7 @@ int main(void){
     /* Identical bytes under a different name still commit the selection. */
     assert(mp_config_load_backup(NULL,&r,&diag)==ESP_OK && !strcmp(r.key,"configs/z.YML"));
     assert(mp_config_save_sdcard(r.key,r.config,39)==ESP_OK);mp_config_free(r.config);
-    assert(mp_config_reload("configs/z.YML",NULL,&r,&diag)==ESP_OK && mp_config_brightness(r.config)==39);mp_config_free(r.config);
+    assert(mp_config_reload("configs/z.YML",NULL,&r,&diag)==ESP_OK && mp_config_brightness(r.config)==39 && mp_config_navigation(r.config)->targets);mp_config_free(r.config);
     write_file("sdcard/configs/broken.yaml","version: 99");
     assert(mp_config_reload("configs/broken.yaml",NULL,&r,&diag)!=ESP_OK && !r.config && !leases);
     mount=ESP_ERR_INVALID_STATE;assert(mp_profile_list(&files)==mount);assert(mp_config_load_backup(NULL,&r,&diag)==ESP_OK && !strcmp(r.key,"configs/z.YML"));mp_config_free(r.config);mount=ESP_OK;

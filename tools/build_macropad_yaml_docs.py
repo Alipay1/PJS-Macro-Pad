@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / 'docs/macropad-yaml'
 GUIDE = PACK / 'macropad-yaml-guide.md'
 COPIES = {
+    'navigation-profiles-guide.md': 'docs/macropad-yaml/navigation-profiles-guide.md',
     'reference/default_macropad.yaml': 'main/default_macropad.yaml',
     'examples/custom-deck/macropad.yaml': 'examples/custom-deck/macropad.yaml',
     'examples/custom-deck/icons/design.png': 'examples/custom-deck/icons/design.png',

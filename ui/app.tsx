@@ -13,6 +13,7 @@ import { art, box, card, dim, family, fit, ink, line, muted, text, well } from '
 import product from './product.json';
 import { clamp, nearestTurn, poolTurn, release, slots, spring, wheelRadius, wrap } from './wheel';
 
+import { HEADER, PREV, NEXT, SHADE, ITEM, drawerLayout, drawerHit } from './drawer';
 import { prepareTiles } from './tiles';
 import { KeyTile } from './keytile';
 import { BLE_BACK, BLE_TOGGLE, WIFI_AP, WIFI_BACK, WIFI_DISCONNECT, WIFI_NEXT, WIFI_PREV, WIFI_SCAN,
@@ -107,6 +108,12 @@ export default function App() {
   const count = () => first.pages.length;
   const pitch = first.wheelPitch, radius = wheelRadius(count(), first.wheelSlots);
   const panel = () => (bits() & SETTINGS_BIT) !== 0;
+  const drawerOpen = () => (bits() & (1 << 30)) !== 0;
+  const [sheet,setSheet]=createSignal(0);
+  const drawer = createMemo(()=>drawerLayout(deck(),sheet()));
+  let modalContact=false, modalDown=NONE, modalGen=0;
+  // While the panel travels, only its stationary title bar accepts a tap.
+  const modalHit=(x:number,y:number)=>drawerHit(deck(),sheet(),x,y,drawerOpen() && bridge().drawerSettled());
   const current = () => first.pages[deck().page];
   const theme = createMemo(() => themes[deck().page] ?? family('',0));
   const center = () => first.width / 2;
@@ -128,6 +135,11 @@ export default function App() {
   createGesture({
     onDown(c) {
       const x = Math.round(c.x), y = Math.round(c.y);
+      modalContact=!panel() && (drawerOpen() || y<deck().cell[1] || !bridge().drawerSettled());
+      if(modalContact) {
+        wheelDown=false; modalGen=deck().generation; modalDown=modalHit(x,y); setPressed(modalDown);
+        if(modalDown>=ITEM) bridge().drawerPaint(sheet(),modalDown-ITEM); return;
+      }
       if(panel() && settings().view===3) {
         fileRevision=settings().filesRevision; fileDown=pickerHit(x,y); setPressed(fileDown); return;
       }
@@ -139,6 +151,7 @@ export default function App() {
     },
     onMove(c) {
       const x = Math.round(c.x), y = Math.round(c.y);
+      if(modalContact) { if(modalHit(x,y)!==modalDown) {modalDown=NONE;setPressed(NONE);bridge().drawerPaint(sheet(),-1);} return; }
       if (panel()) {
         if (settings().view===3) {if(pickerHit(x,y)!==fileDown) {fileDown=NONE;setPressed(NONE);} }
         else if (settings().view === 1) setPressed(bleHit(deck(),x,y));
@@ -155,6 +168,19 @@ export default function App() {
     },
     onUp(c) { batch(()=>{
       const x = Math.round(c.x), y = Math.round(c.y);
+      if(modalContact) {
+        modalContact=false;
+        if(modalDown===modalHit(x,y)) {
+          if(modalDown===HEADER && !drawerOpen()) {
+            const i=first.navigation.targets.indexOf(deck().page);
+            setSheet(Math.max(0,Math.floor(i/drawer().capacity))); bridge().drawer(-2,modalGen);
+          } else if(modalDown===HEADER || modalDown===SHADE) bridge().drawer(-1,modalGen);
+          else if(modalDown===PREV) setSheet(v=>Math.max(0,v-1));
+          else if(modalDown===NEXT) setSheet(v=>Math.min(drawer().sheets-1,v+1));
+          else if(modalDown>=ITEM) bridge().drawer(modalDown-ITEM,modalGen);
+        }
+        bridge().drawerPaint(sheet(),-1); setPressed(NONE); sync(); return;
+      }
       if (panel()) {
         if(settings().view===3) {
           const code=pickerHit(x,y);
@@ -200,6 +226,7 @@ export default function App() {
     }); },
     onCancel() {
       fileDown=NONE;
+      if(modalContact) {modalContact=false; setPressed(NONE); bridge().drawerPaint(sheet(),-1); return;}
       if (panel()) {
         if (settings().view === 0) bridge().settingsTouch(2,0,0);
       } else if (wheelDown) cancelWheel();
@@ -293,10 +320,12 @@ export default function App() {
   const Home = () => {
     const head=createMemo(()=>Math.max(24,deck().cell[1]-12));
     return <View class="w-full h-full" style={{bgColor:ink}}>
+      <View style={{...box([0,0,first.width,deck().cell[1]-2]),bgColor:well}}/>
       <View style={{...box([12,Math.max(5,head()/2-11),4,23]),bgColor:theme().accent,radius:2}}/>
-      <Caption rect={[24,1,first.width-185,head()+2]} value={fit(current()?.title??'快捷键',first.width-185,24)} font="text-2xl"/>
-      <Caption rect={[first.width-165,1,148,head()+2]} align="end" font="text-sm" color={bits()&ERROR_BIT?theme().accent:muted}
+      <Caption rect={[24,1,first.width-220,head()+2]} value={fit(current()?.title??'快捷键',first.width-220,24)} font="text-2xl"/>
+      <Caption rect={[first.width-210,1,155,head()+2]} align="end" font="text-sm" color={bits()&ERROR_BIT?theme().accent:muted}
         value={bits()&ERROR_BIT?'配置未更新':bits()&MSC_BIT?'读卡器':bits()&USB_BIT?'USB 已连接':'USB 未连接'}/>
+      <Caption rect={[first.width-46,0,42,deck().cell[1]-2]} align="center" color={theme().accent} value="▼"/>
       <Index each={tilePage().slots}>{(slot,i)=><KeyTile slot={slot()} face={()=>tilePage().faces[i]} theme={theme} down={()=>isPressed(slot().code)}/>}</Index>
       <View style={{...box([10,first.gear[1]-5,first.width-20,1]),bgColor:line}}/>
       <Caption rect={first.counter} value={`${number(count()?deck().page+1:0)} / ${number(count())}`} font="text-sm" color={muted} align="center"/>

@@ -111,6 +111,15 @@ static void send_frame(const char *token)
 static void dispatch(char *line, size_t n)
 {
 #ifdef MP_BOARD_HIL
+    if (!strncmp(line, "MPUI ", 5)) {
+        int x,y; char tail;
+        if (!strcmp(line+5,"STATE")) mp_bridge_ui_report(-1);
+        else if (sscanf(line+5,"FILE %6d%c",&x,&tail)==1 && x>=0) mp_bridge_ui_report(x);
+        else if (sscanf(line+5,"PERF %4d %4d%c",&x,&y,&tail)==2) mp_ui_hil_tap(x,y,true);
+        else if (sscanf(line+5,"%4d %4d%c",&x,&y,&tail)==2) mp_ui_hil_tap(x,y,false);
+        else puts("MPUI REJECT");
+        return;
+    }
     if (!strncmp(line, "MPB1 ", 5)) { mp_board_hil_command(line + 5); return; }
     if (n == 7 && !memcmp(line, "MPNAV ", 6)) { mp_nav_hil_command(line[6]); return; }
 #endif

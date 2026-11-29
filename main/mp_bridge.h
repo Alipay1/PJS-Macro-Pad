@@ -71,6 +71,13 @@ void mp_bridge_active_profile(const char *key);
 /* Takes ownership of the freshly scanned list. */
 void mp_bridge_publish_profiles(mp_profile_list_t *list, esp_err_t status);
 void mp_bridge_stats(mp_bridge_stats_t *out);
+#ifdef MP_BOARD_HIL
+/* Read-only state or visible directory identity. */
+void mp_bridge_ui_report(int file_index);
+/* Restrict scripted coordinates to header, gear, open modal or settings; never deck keys. */
+bool mp_bridge_ui_tap_allowed(int x, int y, uint64_t *epoch);
+#endif
+
 /* Called on the runtime task after the guest realm exists. */
 void mp_bridge_install(void *js_context);
 

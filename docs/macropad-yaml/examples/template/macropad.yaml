@@ -1,6 +1,9 @@
 version: 1
 start_page: work
 display: {rotation: 90, brightness: 70}
+navigation:
+  grid: {rows: 2, cols: 3}
+  pages: [work, tools, edit, media, web, slides]
 pages:
   - id: work
     title: 工作

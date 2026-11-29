@@ -780,10 +780,28 @@ static void test_software_pack(const char *path)
     mp_config_free(cfg);
 }
 
+static void test_drawer_config(void)
+{
+    mp_config *base=parse_ok(sample), *c=NULL, *round=NULL; mp_config_diag_t d;
+    const mp_navigation_t *n=mp_config_navigation(base);
+    CHECK(n && n->rows==2 && n->cols==4 && n->count==2 && n->targets==NULL);
+    const char *prefix="version: 1\nstart_page: extra\npages:\n  - {id: extra, grid: {rows: 1, cols: 1}, keys: []}\nnavigation: ";
+    char doc[512]; snprintf(doc,sizeof(doc),"%s{grid: {rows: 1, cols: 2}, pages: [extra, edit, tools]}\n",prefix);
+    CHECK(mp_config_parse_overlay(base,doc,strlen(doc),&c,&d)==ESP_OK);
+    if(c){n=mp_config_navigation(c);CHECK(n->rows==1 && n->cols==2 && n->count==3 && n->targets[0]==2 && n->targets[1]==0 && n->targets[2]==1);
+        char *text=NULL;size_t len=0;CHECK(mp_config_serialize(c,75,&text,&len)==ESP_OK);CHECK(mp_config_parse(text,len,&round,&d)==ESP_OK);
+        if(round) CHECK(mp_config_navigation(round)->targets[0]==2);free(text);mp_config_free(round);mp_config_free(c);}
+    const char *invalid[]={"{grid: {rows: 0, cols: 1}}","{grid: {rows: 1, cols: 9}}","{grid: {rows: 2, cols: 2}, pages: []}",
+        "{grid: {rows: 2, cols: 2}, pages: [extra, extra]}","{grid: {rows: 1, cols: 1}, pages: [missing]}","{grid: {rows: 1, cols: 2}, typo: 1}"};
+    for(size_t i=0;i<sizeof(invalid)/sizeof(invalid[0]);i++){snprintf(doc,sizeof(doc),"%s%s\n",prefix,invalid[i]);CHECK(mp_config_parse_overlay(base,doc,strlen(doc),&c,&d)!=ESP_OK && !c && !strncmp(d.path,"navigation",10));}
+    mp_config_free(base);
+}
+
 int main(int argc, char **argv)
 {
     if (argc >= 2) test_builtin(argv[1], argc >= 4 ? argv[3] : NULL);
     if (argc >= 3) test_software_pack(argv[2]);
+    test_drawer_config();
     test_sample();
     test_large_catalogue();
     test_block_style();

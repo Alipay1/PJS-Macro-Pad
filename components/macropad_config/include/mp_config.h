@@ -123,6 +123,14 @@ uint16_t mp_config_page_count(const mp_config *config);
 uint16_t mp_config_start_page(const mp_config *config);
 uint16_t mp_config_button_count(const mp_config *config);
 
+/* Row-major shortcuts resolved against the final, merged page catalogue. */
+typedef struct {
+    uint8_t rows, cols;
+    uint16_t count;
+    const uint16_t *targets; /* NULL: implicit catalogue order */
+} mp_navigation_t;
+const mp_navigation_t *mp_config_navigation(const mp_config *config);
+
 const mp_page_t *mp_config_page(const mp_config *config, uint16_t index);
 int mp_config_find_page(const mp_config *config, const char *id);
 const mp_key_t *mp_page_key_at(const mp_page_t *page, uint8_t row, uint8_t col);

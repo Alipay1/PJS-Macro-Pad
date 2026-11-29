@@ -14,6 +14,7 @@ export type Key = { row: number; col: number; label: string; highlight: boolean;
 export type Deck = {
   page: number; generation: number; pages: PageInfo[]; rows: number; cols: number; keys: Key[];
   width: number; height: number; cell: Rect; gap: number; counter: Rect; back: Rect; wheel: Rect; forward: Rect; gear: Rect;
+  navigation: {rows: number; cols: number; targets: number[]};
   wheelSlots: number; wheelPitch: number; track: Rect;
   controls: Record<number, Rect>;
 };
@@ -29,6 +30,9 @@ interface MacropadBridge {
   nowMs(): number;
   touch(phase: number, x: number, y: number): number;
   selectPage(index: number, generation: number): boolean;
+  drawerSettled():boolean;
+  drawerPaint(sheet:number,pressedOrdinal:number):void;
+  drawer(command: number, generation: number): boolean; // -2 open, -1 close, otherwise shortcut ordinal
   settingsTouch(phase: number, x: number, y: number): number;
   settings(): string;
   files(start:number, count:number, revision:number): string[];

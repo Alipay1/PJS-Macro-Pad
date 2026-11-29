@@ -18,6 +18,8 @@ struct mp_config {
     uint16_t page_count;
     uint16_t start_page;
     uint16_t button_count;
+    mp_navigation_t navigation;
+    bool navigation_explicit;
     mp_key_t key_pool[MP_MAX_BUTTONS];
     mp_page_t pages[]; /* SD page descriptors + room for inherited pages */
 };
@@ -819,8 +821,18 @@ esp_err_t mp_config_serialize(const mp_config *config, uint8_t brightness,
     }
     writer.data[0] = '\0';
     const mp_page_t *start = mp_config_page(config, config->start_page);
-    writef(&writer, "version: 1\nstart_page: %s\ndisplay:\n  rotation: %u\n  brightness: %u\npages:\n",
+    writef(&writer, "version: 1\nstart_page: %s\ndisplay:\n  rotation: %u\n  brightness: %u\n",
            start != NULL ? start->id : "", (unsigned)config->rotation, (unsigned)brightness);
+    if (config->navigation_explicit) {
+        const mp_navigation_t *nav = &config->navigation;
+        writef(&writer, "navigation:\n  grid: {rows: %u, cols: %u}\n", nav->rows, nav->cols);
+        if (nav->targets) {
+            writef(&writer, "  pages:\n");
+            for (uint16_t i = 0; i < nav->count; ++i)
+                writef(&writer, "    - %s\n", config->pages[nav->targets[i]].id);
+        }
+    }
+    writef(&writer, "pages:\n");
     for (uint16_t i = 0; i < config->page_count && !writer.failed; i++) {
         const mp_page_t *page = &config->pages[i];
         writef(&writer, "  - id: %s\n    title: ", page->id);
@@ -899,6 +911,51 @@ static bool include_base(mp_config *cfg, const mp_config *base,
     return true;
 }
 
+static bool parse_navigation(mp_config *cfg, const mp_yaml_node *node, uint16_t *targets,
+                             mp_config_diag_t *diag)
+{
+    mp_navigation_t *nav = &cfg->navigation;
+    *nav = (mp_navigation_t){.rows = 2, .cols = 4, .count = cfg->page_count};
+    if (!node) return true;
+    cfg->navigation_explicit = true;
+    static const char *const allowed[] = {"grid", "pages"}, *const dims[] = {"rows", "cols"};
+    if (!expect_type(node, MP_YAML_MAP, diag, "navigation") ||
+        !check_unknown_fields(node, allowed, 2, diag, "navigation")) return false;
+    const mp_yaml_node *grid = mp_yaml_map_get(node, "grid");
+    if (!grid || grid->type != MP_YAML_MAP) {
+        diag_set(diag, node, "navigation.grid", "expected grid with rows and cols"); return false;
+    }
+    if (!check_unknown_fields(grid, dims, 2, diag, "navigation.grid")) return false;
+    int rows, cols;
+    if (!scalar_to_int(mp_yaml_map_get(grid, "rows"), &rows) || rows < 1 || rows > 6 ||
+        !scalar_to_int(mp_yaml_map_get(grid, "cols"), &cols) || cols < 1 || cols > 8) {
+        diag_set(diag, grid, "navigation.grid", "rows must be 1..6 and cols 1..8"); return false;
+    }
+    nav->rows = rows; nav->cols = cols;
+    const mp_yaml_node *ids = mp_yaml_map_get(node, "pages");
+    if (!ids) return true;
+    if (ids->type != MP_YAML_SEQ || !ids->count || ids->count > cfg->page_count) {
+        diag_set(diag, ids, "navigation.pages", "expected a nonempty list of distinct page ids"); return false;
+    }
+    for (size_t i = 0; i < ids->count; ++i) {
+        const mp_yaml_node *item = ids->items[i];
+        char path[64]; snprintf(path, sizeof(path), "navigation.pages[%u]", (unsigned)i);
+        int target = item->type == MP_YAML_SCALAR ? mp_config_find_page(cfg, item->scalar) : -1;
+        if (target < 0) { diag_set(diag, item, path, "expected an existing page id"); return false; }
+        for (size_t j = 0; j < i; ++j) if (targets[j] == target) {
+            diag_set(diag, item, path, "duplicate navigation target '%s'", item->scalar); return false;
+        }
+        targets[i] = (uint16_t)target;
+    }
+    nav->targets = targets; nav->count = (uint16_t)ids->count;
+    return true;
+}
+
+const mp_navigation_t *mp_config_navigation(const mp_config *config)
+{
+    return config ? &config->navigation : NULL;
+}
+
 esp_err_t mp_config_parse(const char *text, size_t len, mp_config **out, mp_config_diag_t *diag)
 {
     return mp_config_parse_overlay(NULL, text, len, out, diag);
@@ -948,7 +1005,7 @@ esp_err_t mp_config_parse_overlay(const mp_config *base, const char *text, size_
         if (!expect_type(root, MP_YAML_MAP, diag, "")) {
             break;
         }
-        static const char *const root_allowed[] = { "version", "start_page", "display", "pages" };
+        static const char *const root_allowed[] = { "version", "start_page", "display", "navigation", "pages" };
         if (!check_unknown_fields(root, root_allowed,
                                   sizeof(root_allowed) / sizeof(root_allowed[0]), diag, "")) {
             break;
@@ -973,7 +1030,7 @@ esp_err_t mp_config_parse_overlay(const mp_config *base, const char *text, size_
             diag_set(diag, pages, "pages", "page index overflow");
             break;
         }
-        size_t bytes = sizeof(*config) + (pages->count + inherited) * sizeof(mp_page_t);
+        size_t bytes = sizeof(*config) + (pages->count + inherited) * (sizeof(mp_page_t) + sizeof(uint16_t));
         config = mp_calloc(1, bytes);
         goto_ids = mp_calloc(MP_MAX_BUTTONS, sizeof(*goto_ids));
         if (!config || !goto_ids) {
@@ -1034,6 +1091,8 @@ esp_err_t mp_config_parse_overlay(const mp_config *base, const char *text, size_
         }
         if (!page_ok || !include_base(config, base, goto_ids, diag)) break;
 
+        if (!parse_navigation(config, mp_yaml_map_get(root, "navigation"),
+                (uint16_t *)(config->pages + pages->count + inherited), diag)) break;
         int start_index = mp_config_find_page(config, start->scalar);
         if (start_index < 0) {
             diag_set(diag, start, "start_page", "start_page '%s' does not exist", start->scalar);

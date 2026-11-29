@@ -48,6 +48,11 @@ class OfflineYamlDocs(unittest.TestCase):
                 config = yaml.safe_load(path.read_bytes())
                 ids = builtins | {p['id'] for p in config['pages']}
                 self.assertIn(config['start_page'], ids)
+                if 'navigation' in config:
+                    nav = config['navigation']
+                    self.assertTrue(1 <= nav['grid']['rows'] <= 6 and 1 <= nav['grid']['cols'] <= 8)
+                    targets = nav.get('pages', ids)
+                    self.assertTrue(targets and len(targets) == len(set(targets)) and set(targets) <= ids)
                 for p in config['pages']:
                     icon = p.get('icon', {})
                     if icon.get('mode') == 'image':

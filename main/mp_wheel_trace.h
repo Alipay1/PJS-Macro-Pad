@@ -15,6 +15,7 @@ void mp_wheel_trace_before(void);
 void mp_wheel_trace_after(int32_t status);
 bool mp_wheel_trace_contact(bool real_contact, bool *down, int *x, int *y, uint16_t rotation);
 #ifdef MP_BOARD_HIL
+void mp_ui_hil_tap(int x, int y, bool profile);
 void mp_nav_hil_command(char op);
 bool mp_nav_hil_stale(void);
 #endif

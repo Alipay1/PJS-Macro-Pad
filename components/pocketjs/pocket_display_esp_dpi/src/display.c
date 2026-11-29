@@ -602,6 +602,15 @@ static esp_err_t copy_block(pocket_display_esp_dpi *d, void *to,
   };
   return ppa_do_scale_rotate_mirror(d->mover, &operation);
 }
+esp_err_t pocket_display_esp_dpi_blit(pocket_display_esp_dpi *d, uint16_t *to, unsigned dx,
+                                      unsigned dy, const uint16_t *from, unsigned sx,unsigned sy,
+                                      unsigned width,unsigned height) {
+  if (!d || !to || !from || to == from) return ESP_ERR_INVALID_ARG;
+  const unsigned w=d->config.panel_width, h=d->config.panel_height;
+  if (!width || !height || width>w || height>h || dx>w-width || sx>w-width || dy>h-height || sy>h-height)
+    return ESP_ERR_INVALID_ARG;
+  return copy_block(d,to,w,h,(size_t)w*h*sizeof(*to),dx,dy,from,w,h,sx,sy,width,height);
+}
 esp_err_t pocket_display_esp_dpi_copy_damage(pocket_display_esp_dpi *d, uint16_t *to,
                                            const uint16_t *from, const pocket_rect *r) {
   const uint32_t w = d->config.panel_width, h = d->config.panel_height;

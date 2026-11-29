@@ -17,6 +17,7 @@
 
 #include "mp_bridge.h"
 #include "mp_display.h"
+#include "mp_drawer_paint.h"
 #include "mp_dump.h"
 #include "mp_input.h"
 #include "mp_profiles.h"
@@ -95,6 +96,7 @@ bool mp_ui_stop(void)
         s_ui.runner = NULL;
     }
     mp_display_loading_end();
+    mp_display_drawer_reset();
     if (s_ui.runtime != NULL) {
         pocket_runtime_destroy(s_ui.runtime);
         s_ui.runtime = NULL;
@@ -196,6 +198,7 @@ static esp_err_t start_guest(uint16_t rotation)
         ESP_LOGE(TAG, "cannot inflate %s", host_contract->target_id);
         return ESP_ERR_INVALID_RESPONSE;
     }
+    if (!mp_drawer_assets(s_ui.package_bytes,bytes)) return ESP_ERR_INVALID_RESPONSE;
     s_ui.package = (pocket_memory_package){ .data = s_ui.package_bytes, .size = bytes, .flags = 0 };
     status = pocket_runtime_set_package_source(s_ui.runtime, pocket_memory_package_vtable(), &s_ui.package);
     if (status != POCKET_STATUS_OK) {

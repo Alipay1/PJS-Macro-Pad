@@ -9,6 +9,7 @@
 #include "pocket/display_esp_dpi.h"
 #include "pocket_drivers.h"
 #include "mp_boot.h"
+#include "mp_config.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,6 +32,13 @@ void mp_display_logical_size(uint16_t rotation, uint32_t *width, uint32_t *heigh
 
 esp_err_t mp_display_create(uint16_t rotation, pocket_display_esp_dpi **out);
 
+/* Called on the single guest runner. Keep its retained backing separate from
+ * the two scanout buffers during the drawer; stop releases all borrowed state. */
+bool mp_display_drawer_target(bool open, const mp_config *config, int page, int rotation);
+void mp_display_drawer_sheet(int sheet);
+void mp_display_drawer_press(int ordinal);
+bool mp_display_drawer_settled(void);
+void mp_display_drawer_reset(void);
 void mp_display_end_frame(pocket_display_esp_dpi *display, int32_t status);
 
 esp_err_t mp_display_snapshot(uint16_t *pixels, size_t bytes, uint16_t *rotation);

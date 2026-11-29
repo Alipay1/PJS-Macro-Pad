@@ -36,6 +36,7 @@ def main():
                ['-Itests/host/board_stubs','-Icomponents/macropad_board/include','-DMP_CONFIG_ROOT="sdcard"','-DMP_SD_ROOT="sdcard"'],cwd=d)
         native('config',[f'{CFG}/mp_{n}.c' for n in ['config','yaml','layout','keynames','keyboard']],args=['main/default_macropad.yaml','examples/software-deck/macropad.yaml','examples/custom-deck/macropad.yaml'])
         icons=sorted((ROOT/'examples/software-deck/macropad-apps').glob('*.png'))+sorted((ROOT/'examples/software-deck/fallback-icons').glob('*.png'))
+        native('drawer_paint',['main/mp_drawer_paint.c',*[f'{CFG}/mp_{n}.c' for n in ['config','yaml','layout','keynames','keyboard']]],args=['ui/dist/macropad-landscape.pkb','ui/dist/macropad-portrait.pkb','main/default_macropad.yaml'])
         native('image',[IMG+'/mp_image.c',IMG+'/stb_image_impl.c'],args=['tests/host/fixtures',*icons]); native('boot_screen',['main/mp_boot.c','main/mp_boot_paint.c',CFG+'/mp_layout.c'],args=['main/assets/boot_art.bin'])
         print('FAILED:',failed,file=log)
     return int(bool(failed))

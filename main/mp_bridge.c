@@ -9,6 +9,8 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "mp_audio.h"
+#include "mp_display.h"
+#include "mp_drawer_paint.h"
 #include "mp_ble.h"
 #include "mp_hid.h"
 #include "mp_image.h"
@@ -40,6 +42,7 @@ typedef struct {
     int32_t settings_pressed;
     bool settings_dragging;
     bool settings_open;
+    bool drawer_open;
     uint8_t settings_view;
     bool hold_active;
     mp_bridge_request_t request;
@@ -101,6 +104,7 @@ static void visit_page_locked(uint16_t target)
 static int32_t hit_test_locked(int x, int y)
 {
     const mp_page_t *page = current_page_locked();
+    if (s_state.drawer_open) return MP_BRIDGE_NONE; /* never leak modal taps to HID */
     const uint16_t rotation = s_state.rotation;
     mp_nav_layout_t nav;
     mp_layout_nav(rotation, &nav);
@@ -139,13 +143,45 @@ static void cancel_locked(void)
 bool mp_bridge_trace_ready(void)
 {
     lock();
-    bool ok = !s_state.settings_open && s_state.pressed == MP_BRIDGE_NONE && !s_state.hold_active &&
+    bool ok = !s_state.settings_open && !s_state.drawer_open && s_state.pressed == MP_BRIDGE_NONE && !s_state.hold_active &&
               s_state.config && mp_config_page_count(s_state.config) > 1;
     unlock();
     return ok;
 }
 
 #ifdef MP_BOARD_HIL
+bool mp_bridge_ui_tap_allowed(int x, int y, uint64_t *epoch)
+{
+    lock();
+    int w,h; mp_layout_viewport(s_state.rotation,&w,&h);
+    const mp_page_t *p = current_page_locked(); mp_rect_t grid;
+    bool header = p && mp_layout_grid(s_state.rotation,p->rows,p->cols,&grid) && y < grid.y;
+    mp_nav_layout_t nav; mp_layout_nav(s_state.rotation,&nav);
+    bool gear = mp_rect_contains(&nav.gear,x,y);
+    bool allowed = x >= 0 && x < w && y >= 0 && y < h && !s_state.hold_active &&
+                   (s_state.drawer_open || s_state.settings_open || header || gear);
+    *epoch = ((uint64_t)s_state.generation << 32) | ((uint32_t)s_state.settings_view << 24) |
+             ((unsigned)s_state.settings_open << 23) | ((unsigned)s_state.drawer_open << 22) |
+             current_index_locked();
+    unlock(); return allowed;
+}
+/* Read-only receipts let HIL select a file by identity instead of guessing a
+ * row (especially important before exercising Save). Print outside the lock. */
+void mp_bridge_ui_report(int index)
+{
+    char key[MP_PROFILE_KEY_MAX + 1];
+    lock();
+    bool open=s_state.settings_open, drawer=s_state.drawer_open, scanning=s_state.files_scanning;
+    unsigned view=s_state.settings_view, count=s_state.profiles.count, page=current_index_locked()+1;
+    uint32_t generation=s_state.generation, rev=s_state.files_revision, actions=s_state.stats.actions;
+    bool ok=index < 0 || (open && view==3 && !scanning && (unsigned)index<count);
+    snprintf(key,sizeof(key),"%s",index<0?s_state.active_key:ok?s_state.profiles.keys[index]:"");
+    unlock();
+    if (index<0) printf("MPUI STATE %u %u %u %u %u %u %lu %lu %lu %s\n",open,view,drawer,scanning,
+        count,page,(unsigned long)generation,(unsigned long)rev,(unsigned long)actions,*key?key:"(builtin)");
+    else if (ok) printf("MPUI FILE %d %s\n",index,key);
+    else puts("MPUI REJECT");
+}
 esp_err_t mp_bridge_nav_probe(char op, mp_nav_probe_t *out)
 {
     esp_err_t err = ESP_ERR_INVALID_STATE;
@@ -189,6 +225,8 @@ esp_err_t mp_bridge_preview(int page)
         err = ESP_ERR_INVALID_ARG;
     } else {
         s_state.settings_pressed = MP_BRIDGE_NONE;
+        if(s_state.drawer_open)mp_display_drawer_target(false,s_state.config,current_index_locked(),s_state.rotation);
+        s_state.drawer_open = false;
         s_state.settings_open = page == -1;
         s_state.settings_view = 0;
         if (page >= 0 && page != current_index_locked()) {
@@ -443,6 +481,14 @@ static JSValue js_config(JSContext *c, JSValueConst self, int argc, JSValueConst
             JS_SetPropertyUint32(c, pages, i, entry);
         }
         JS_SetPropertyStr(c, root, "pages", pages);
+        const mp_navigation_t *n = mp_config_navigation(s_state.config);
+        JSValue drawer = JS_NewObject(c), targets = JS_NewArray(c);
+        JS_SetPropertyStr(c, drawer, "rows", JS_NewInt32(c, n ? n->rows : 2));
+        JS_SetPropertyStr(c, drawer, "cols", JS_NewInt32(c, n ? n->cols : 4));
+        for (unsigned i = 0; n && i < n->count; ++i)
+            JS_SetPropertyUint32(c, targets, i, JS_NewUint32(c, n->targets ? n->targets[i] : i));
+        JS_SetPropertyStr(c, drawer, "targets", targets);
+        JS_SetPropertyStr(c, root, "navigation", drawer);
     }
     for (unsigned i = 0; page && i < page->key_count; ++i) {
         const mp_key_t *key = &page->keys[i];
@@ -503,6 +549,7 @@ static JSValue js_icon(JSContext *c, JSValueConst self, int argc, JSValueConst *
     mp_image_t image;
     char error[192] = "";
     esp_err_t err = mp_image_load_icon(path, &image, error, sizeof(error));
+    if(err==ESP_OK) mp_drawer_remember_icon(path,image.rgba,image.width,image.height);
     JS_FreeCString(c, path);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "custom icon unavailable: %s", error);
@@ -531,6 +578,39 @@ static JSValue js_select_page(JSContext *c, JSValueConst self, int argc, JSValue
     return JS_NewBool(c, ok);
 }
 
+/* Wheel commits require a live wheel contact; drawer commits can only name a
+ * shortcut in the currently open modal and the same configuration generation. */
+static JSValue js_drawer(JSContext *c, JSValueConst self, int argc, JSValueConst *argv)
+{
+    int32_t command; uint32_t gen;
+    if (argc != 2 || JS_ToInt32(c, &command, argv[0]) || JS_ToUint32(c, &gen, argv[1])) return JS_FALSE;
+    lock();
+    bool ok = !s_state.settings_open && gen == s_state.generation && s_state.config &&
+              s_state.pressed == MP_BRIDGE_NONE && !s_state.hold_active;
+    const mp_navigation_t *n = mp_config_navigation(s_state.config);
+    if (ok && command == -2) {
+        ok = mp_display_drawer_target(true,s_state.config,current_index_locked(),s_state.rotation);
+        if(ok) s_state.drawer_open=true;
+    } else if (ok && command == -1) {
+        mp_display_drawer_target(false,s_state.config,current_index_locked(),s_state.rotation);s_state.drawer_open=false;
+    }
+    else if (ok && s_state.drawer_open && command >= 0 && command < n->count) {
+        mp_display_drawer_target(false,s_state.config,current_index_locked(),s_state.rotation);
+        visit_page_locked(n->targets ? n->targets[command] : (uint16_t)command);
+        s_state.drawer_open = false;
+    } else ok = false;
+    unlock(); return JS_NewBool(c, ok);
+}
+
+static JSValue js_drawer_paint(JSContext *c,JSValueConst self,int argc,JSValueConst *argv)
+{
+    int32_t sheet,press;
+    if (argc!=2 || JS_ToInt32(c,&sheet,argv[0]) || JS_ToInt32(c,&press,argv[1])) return JS_EXCEPTION;
+    mp_display_drawer_sheet(sheet); mp_display_drawer_press(press); return JS_UNDEFINED;
+}
+static JSValue js_drawer_settled(JSContext *c,JSValueConst self,int argc,JSValueConst *argv) {
+    return JS_NewBool(c,mp_display_drawer_settled());
+}
 static JSValue js_now_ms(JSContext *ctx, JSValueConst self, int argc, JSValueConst *argv)
 {
     return JS_NewFloat64(ctx, (double)esp_timer_get_time() / 1000.0);
@@ -558,6 +638,7 @@ static JSValue js_state(JSContext *ctx, JSValueConst this_val, int argc, JSValue
     if (system.msc) {
         bits |= 1u << 27;
     }
+    if (s_state.drawer_open) bits |= 1u << 30;
     if (s_state.settings_open) bits |= 1u << 29;
     if (system.busy) {
         bits |= 1u << 28;
@@ -950,6 +1031,9 @@ void mp_bridge_install(void *js_context)
     JS_SetPropertyStr(ctx, api, "state", JS_NewCFunction(ctx, js_state, "state", 0));
     JS_SetPropertyStr(ctx, api, "selectPage", JS_NewCFunction(ctx, js_select_page, "selectPage", 2));
     JS_SetPropertyStr(ctx, api, "touch", JS_NewCFunction(ctx, js_touch, "touch", 3));
+    JS_SetPropertyStr(ctx, api, "drawerPaint", JS_NewCFunction(ctx, js_drawer_paint, "drawerPaint", 2));
+    JS_SetPropertyStr(ctx, api, "drawerSettled", JS_NewCFunction(ctx, js_drawer_settled, "drawerSettled", 0));
+    JS_SetPropertyStr(ctx, api, "drawer", JS_NewCFunction(ctx, js_drawer, "drawer", 2));
     JS_SetPropertyStr(ctx, api, "reload", JS_NewCFunction(ctx, js_reload, "reload", 0));
     JS_SetPropertyStr(ctx, api, "settings", JS_NewCFunction(ctx, js_settings, "settings", 0));
     JS_SetPropertyStr(ctx, api, "files", JS_NewCFunction(ctx, js_files, "files", 3));
@@ -985,7 +1069,7 @@ void mp_bridge_begin(mp_config *config, uint32_t generation)
         s_lock = xSemaphoreCreateMutex();
     }
     lock();
-    s_state.settings_open = s_state.settings_dragging = false;
+    s_state.drawer_open = s_state.settings_open = s_state.settings_dragging = false;
     s_state.settings_view = 0;
     s_state.config = config;
     s_state.generation = generation;
@@ -1005,7 +1089,7 @@ void mp_bridge_set_config(mp_config *config, uint32_t generation, const char *er
     lock();
     mp_profile_list_free(&s_state.profiles);
     s_state.files_scanning = false; s_state.files_error = ESP_OK; ++s_state.files_revision;
-    s_state.settings_open = s_state.settings_dragging = false;
+    s_state.drawer_open = s_state.settings_open = s_state.settings_dragging = false;
     s_state.settings_view = 0;
     s_state.config = config;
     s_state.generation = generation;

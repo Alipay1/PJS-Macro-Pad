@@ -63,6 +63,11 @@ void pocket_display_esp_dpi_set_overlay(pocket_display_esp_dpi *,
 size_t pocket_display_esp_dpi_buffer_bytes(const pocket_display_esp_dpi *);
 /* Between runtime ticks only. Physical panel bounds include presents and moves. */
 bool pocket_display_esp_dpi_take_damage(pocket_display_esp_dpi *, pocket_rect *bounds);
+/* Blocking copy between two separate, panel-sized aligned RGB565 surfaces.
+ * The native drawer uses a translated source rectangle, never an in-place move. */
+esp_err_t pocket_display_esp_dpi_blit(pocket_display_esp_dpi *display, uint16_t *to,
+    unsigned dx, unsigned dy, const uint16_t *from, unsigned sx, unsigned sy,
+    unsigned width, unsigned height);
 esp_err_t pocket_display_esp_dpi_copy_damage(pocket_display_esp_dpi *, uint16_t *to,
                                            const uint16_t *from, const pocket_rect *bounds);
 void pocket_display_esp_dpi_set_back_buffer(pocket_display_esp_dpi *, uint16_t *pixels);

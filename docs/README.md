@@ -4,6 +4,7 @@
 
 - [连接与使用](../README.md#连接与使用)：USB 键盘、换页、媒体键和设置。
 - [YAML 编写指南](macropad-yaml/macropad-yaml-guide.md) · [TF 卡离线文档包](macropad-yaml/README.md)：查阅键帽高亮、切页历史、键名和示例；整目录复制可离线使用。
+- [旧键表升级指南](macropad-yaml/navigation-profiles-guide.md)：添加顶部页面导航，保留原件并切换不同 YAML。
 - [桌面软件快捷键包](../examples/software-deck/README.md)：安装到 TF 卡及各应用的使用条件。
 - [TF 读卡器](tf-reader.md)：打开、退出、重新加载键表，以及无法打开卷时的排查。
 
