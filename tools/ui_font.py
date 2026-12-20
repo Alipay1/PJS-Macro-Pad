@@ -1,4 +1,4 @@
-"""Print the runtime glyph repertoire, or regenerate the bundled OFL font subset."""
+"""Print the baked UI repertoire or regenerate its OFL subset. See build_deck_font.py for YAML."""
 import argparse
 from pathlib import Path
 

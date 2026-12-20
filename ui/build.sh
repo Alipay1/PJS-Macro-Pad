@@ -5,10 +5,9 @@
 # pocket-nexus/pocketjs at the pinned commit (f4800cde1422c51cc2fe38b36f4234e40146610e)
 # with its Bun dependencies installed, and BUN at that Bun binary.
 #
-# Chinese labels arrive from macropad.yaml at run time, so the bundle bakes a
-# fixed glyph set instead of the strings in the source: POCKET_FONT_REGULAR is
-# a CJK font file and POCKET_EXTRA_CHARS the characters that must be in the
-# atlas. Labels outside that set render with a missing-glyph placeholder.
+# Bake the UI and sample vocabulary at native sizes. On the ESP32-P4,
+# mp_font.c augments these atlases from the shared embedded fallback for
+# labels and titles found only in the active YAML.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -17,7 +16,7 @@ BUN="${BUN:-bun}"
 QUICKJS_SOURCE="${POCKETJS_QUICKJS_SOURCE:-$here/../managed_components/espressif__quickjs-ng/quickjs-ng}"
 
 # The checked-in OFL subset covers the UI, built-in layout and original sample.
-# A custom deck can supply its own full font and additional characters.
+# Override these when adding static UI strings outside the base subset.
 POCKET_FONT_REGULAR="${POCKET_FONT_REGULAR:-$here/fonts/DeckSans.ttf}"
 POCKET_EXTRA_CHARS="$(PYTHONIOENCODING=utf-8 python "$here/../tools/ui_font.py")${POCKET_EXTRA_CHARS:-}"
 # Native Windows Bun does not translate environment variables containing MSYS paths.

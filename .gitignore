@@ -53,6 +53,7 @@ compile_commands.json
 /ui/dist/.macropad-*
 *.bin
 !/main/assets/boot_art.bin
+!/main/assets/deck_font.bin
 *.hex
 *.uf2
 *.bundle

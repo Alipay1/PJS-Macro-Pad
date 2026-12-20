@@ -70,7 +70,8 @@ archive and `.pkb` files are generated inputs, not tracked files.
   `tools/compile-app.ts` to forward `POCKET_FONT_REGULAR` and
   `POCKET_EXTRA_CHARS` into `tools/build.ts`, which owns `--font-regular`
   and `--extra-chars`. The default face is the bundled OFL Deck Sans subset of
-  Noto Sans SC. The project README describes adding characters for custom YAML.
+  Noto Sans SC. Before first present, the app uses `loadFontAtlas` for missing
+  deck characters from the shared [fallback archive](../../main/assets/NOTICE.md#deck-sans-fallback). No change to the runtime or PKB is required.
 - The DPI adapter reports physical damage bounds after strip writes complete.
   The app rotates three DSI framebuffers, gates reuse on hardware refresh IRQs,
   and restores the last two frames’ dirty rectangles into the retired buffer

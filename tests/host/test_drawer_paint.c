@@ -26,12 +26,63 @@ static uint8_t *read_all(const char *path, size_t *n)
     *n = len;
     return p;
 }
-static void render(const char *bundle, const char *yaml)
+static unsigned count(const uint8_t *f) { return f[6] | (unsigned)f[7] << 8; }
+
+static void check_deck_fonts(mp_blob_t archive)
+{
+    /* Use the reported labels and uncommon characters not in the static UI.
+     * The same deck needs 24/18/16 px keys and 14 px drawer titles. */
+    const char *yaml = "version: 1\nstart_page: tools\npages:\n"
+        "  - id: tools\n    title: 龘龍\n    grid: {rows: 2, cols: 5}\n    keys:\n"
+        "      - {at: [0, 1], label: Mu按键发言, action: {tap: [F14]}}\n"
+        "      - {at: [1, 1], label: Mu语音激活, action: {tap: [F19]}}\n"
+        "  - id: small\n    grid: {rows: 2, cols: 6}\n    keys:\n"
+        "      - {at: [0, 0], label: 激活激活, action: {goto: tools}}\n"
+        "  - id: dense\n    grid: {rows: 2, cols: 8}\n    keys:\n"
+        "      - {at: [0, 0], label: 言语, action: {goto: tools}}\n";
+    mp_config *cfg = NULL;
+    assert(mp_config_parse(yaml, strlen(yaml), &cfg, NULL) == ESP_OK);
+    const char *wanted[] = {NULL, "龘龍", "言语", "激活", NULL, "言语激活龘龍"};
+    for (unsigned slot = 1; slot <= 5; slot++) {
+        if (!wanted[slot]) continue;
+        mp_blob_t base = mp_drawer_font(slot);
+        uint8_t *merged;
+        size_t len;
+        assert(mp_font_expand((mp_blob_t){archive.data, archive.bytes / 4}, base, cfg, 270,
+                              &merged, &len) < 0 && !merged && !len);
+        int added = mp_font_expand(archive, base, cfg, 270, &merged, &len);
+        assert(added > 0 && mp_font_valid((mp_blob_t){merged, len}, slot));
+        unsigned n = count(merged), area = merged[8] * merged[9];
+        assert(n == count(base.data) + (unsigned)added);
+        const uint8_t *pixels = merged + 16 + 8 * n;
+        assert(!memcmp(pixels, base.data + 16 + 8 * count(base.data), area * count(base.data)));
+        assert(!memcmp(mp_font_glyph(base.data, 'A'), mp_font_glyph(merged, 'A'), 8));
+        for (const char *p = wanted[slot]; *p;) {
+            const uint8_t *row = mp_font_glyph(merged, mp_font_next(&p));
+            assert(row && row[6] > 0);
+            unsigned id = row[4] | (unsigned)row[5] << 8;
+            assert(id && id < n);
+            unsigned ink = 0;
+            for (unsigned j = 0; j < area; ++j) ink += pixels[id * area + j];
+            assert(ink > 255 * 12);
+        }
+        uint8_t *again;
+        size_t bytes;
+        assert(mp_font_expand(archive, (mp_blob_t){merged, len}, cfg, 270, &again, &bytes) == 0);
+        assert(!again && !bytes);
+        if (slot == 1) mp_drawer_title_font(merged, len);
+        else free(merged);
+    }
+    mp_config_free(cfg);
+}
+
+static void render(const char *bundle, const char *yaml, mp_blob_t archive)
 {
     size_t bytes, len;
     uint8_t *pkb = read_all(bundle, &bytes), *doc = read_all(yaml, &len);
     assert(!mp_drawer_assets(pkb, 60));
     assert(mp_drawer_assets(pkb, bytes));
+    check_deck_fonts(archive);
     mp_config *cfg = NULL;
     mp_config_diag_t diag;
     assert(mp_config_parse((char *)doc, len, &cfg, &diag) == ESP_OK);
@@ -76,8 +127,11 @@ static void render(const char *bundle, const char *yaml)
 }
 int main(int argc, char **argv)
 {
-    assert(argc == 4);
-    render(argv[1], argv[3]);
-    render(argv[2], argv[3]);
+    assert(argc == 5);
+    size_t bytes;
+    uint8_t *data = read_all(argv[4], &bytes);
+    render(argv[1], argv[3], (mp_blob_t){data, bytes});
+    render(argv[2], argv[3], (mp_blob_t){data, bytes});
+    free(data);
     puts("drawer fonts, icons, bounds and rotations OK");
 }

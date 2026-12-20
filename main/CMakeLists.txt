@@ -10,6 +10,7 @@ idf_component_register(
         "mp_boot_paint.c"
         "mp_display.c"
         "mp_drawer_paint.c"
+        "mp_font.c"
         "mp_input.c"
         "mp_dump.c"
         "mp_wheel_trace.c"
@@ -18,7 +19,7 @@ idf_component_register(
         "mp_system.c"
         "mp_ui.c"
         "mp_wifi.c"
-    EMBED_FILES "assets/boot_art.bin"
+    EMBED_FILES "assets/boot_art.bin" "assets/deck_font.bin"
     EMBED_TXTFILES "default_macropad.yaml"
     INCLUDE_DIRS "."
     REQUIRES

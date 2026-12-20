@@ -1,6 +1,7 @@
 #include "mp_ui.h"
 
 #include <inttypes.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_heap_caps.h"
@@ -12,6 +13,7 @@
 #include "pocket/package_source.h"
 #include "pocket/runner.h"
 #include "pocket_runtime.h"
+#include "pocket_spec.h"
 #include "pocketjs_bundle_macropad_landscape.h"
 #include "pocketjs_bundle_macropad_portrait.h"
 
@@ -126,7 +128,42 @@ void mp_ui_log_stats(void)
     }
 }
 
-static esp_err_t start_guest(uint16_t rotation)
+/* The core copies loadFontAtlas bytes. Only the drawer needs a retained
+ * copy of the extended title atlas. A missing fallback never blocks boot. */
+static void install_deck_fonts(const mp_config *deck, int rotation)
+{
+    extern const uint8_t start[] asm("_binary_deck_font_bin_start");
+    extern const uint8_t end[] asm("_binary_deck_font_bin_end");
+    const mp_blob_t archive = {start, (size_t)(end - start)};
+    const unsigned slots[] = {1, 2, 3, 5}; /* hints/drawer, compact, small, normal/title */
+    for (unsigned i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i) {
+        unsigned slot = slots[i];
+        uint8_t *data;
+        size_t bytes;
+        int added = mp_font_expand(archive, mp_drawer_font(slot), deck, rotation, &data, &bytes);
+        if (!added) continue;
+        if (added < 0) {
+            ESP_LOGW(TAG, "could not extend font %u; keeping baked glyphs", slot);
+            continue;
+        }
+        pocket_op_arg arg = {.struct_size = sizeof(arg), .tag = POCKET_ARG_BYTES,
+                             .bytes = data, .byte_length = bytes};
+        pocket_result result = {.struct_size = sizeof(result)};
+        int32_t status = pocket_runtime_op(s_ui.runtime, POCKET_OP_loadFontAtlas, &arg, sizeof(arg), &result);
+        if (status == POCKET_STATUS_OK && result.integer) {
+            ESP_LOGI(TAG, "font %u: added %d deck glyphs", slot, added);
+            if (slot == 1) {
+                mp_drawer_title_font(data, bytes);
+                continue;
+            }
+        } else {
+            ESP_LOGW(TAG, "font %u rejected: %" PRId32, slot, status);
+        }
+        free(data);
+    }
+}
+
+static esp_err_t start_guest(uint16_t rotation, const mp_config *deck)
 {
     if (s_ui.display && rotation != s_ui.rotation) {
         pocket_display_esp_dpi_destroy(s_ui.display); s_ui.display = NULL;
@@ -216,7 +253,11 @@ static esp_err_t start_guest(uint16_t rotation)
         ESP_LOGE(TAG, "add_display: %" PRId32, status);
         return ESP_FAIL;
     }
-    status = pocket_runtime_boot(s_ui.runtime);
+    status = pocket_runtime_boot_deferred(s_ui.runtime);
+    if (status == POCKET_STATUS_OK) {
+        install_deck_fonts(deck, rotation);
+        status = pocket_runtime_present(s_ui.runtime);
+    }
     if (status != POCKET_STATUS_OK) {
         ESP_LOGE(TAG, "boot: %" PRId32 " (%s)", status, pocket_guest_idf_error(s_ui.guest));
         return ESP_FAIL;
@@ -240,9 +281,9 @@ static esp_err_t start_guest(uint16_t rotation)
     return ESP_OK;
 }
 
-esp_err_t mp_ui_start(uint16_t rotation)
+esp_err_t mp_ui_start(uint16_t rotation, const mp_config *deck)
 {
-    esp_err_t err = start_guest(rotation);
+    esp_err_t err = start_guest(rotation, deck);
     if (err != ESP_OK) mp_ui_stop();
     return err;
 }

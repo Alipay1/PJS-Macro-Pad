@@ -7,8 +7,9 @@
 static uint16_t u16(const uint8_t *p) { return p[0] | (unsigned)p[1] << 8; }
 static uint32_t u32(const uint8_t *p) { return u16(p) | (uint32_t)u16(p + 2) << 16; }
 static bool within(size_t off, size_t n, size_t len) { return off <= len && n <= len - off; }
-static mp_drawer_blob_t pak; /* DCFA v3, density 1 and IMG RGBA8 from this board's own admitted bundle */
-static mp_drawer_blob_t fonts[3]; /* regular slots 0:12px, 1:14px, 5:24px */
+static mp_blob_t pak; /* DCFA v3, density 1 and IMG RGBA8 from this board's own admitted bundle */
+static mp_blob_t fonts[3]; /* regular slots 0:12px, 1:14px, 5:24px */
+static uint8_t *title_font;
 static const char *const names[] = {"edit", "tools", "media", "web", "slides"};
 static mp_drawer_icon_t faces[5][2], arrows[2];
 typedef struct {
@@ -17,27 +18,27 @@ typedef struct {
 } custom_t;
 static custom_t *icons;
 static unsigned icon_count;
-static mp_drawer_blob_t entry(const char *key)
+static mp_blob_t entry(const char *key)
 {
     if (!pak.data || pak.bytes < 32)
-        return (mp_drawer_blob_t){0};
+        return (mp_blob_t){0};
     const uint8_t *p = pak.data;
     unsigned n = u32(p + 8), table = u32(p + 12), keys = u32(p + 16);
     size_t wanted = strlen(key);
     if (table > pak.bytes || n > (pak.bytes - table) / 24 || keys > pak.bytes)
-        return (mp_drawer_blob_t){0};
+        return (mp_blob_t){0};
     for (unsigned i = 0; i < n; i++) {
         const uint8_t *e = p + table + 24 * i;
         size_t k = u32(e + 12), kl = u32(e + 16), off = u32(e + 4), bytes = u32(e + 8);
         if (kl == wanted && within(k, kl, pak.bytes - keys) && !memcmp(p + keys + k, key, kl) &&
             within(off, bytes, pak.bytes))
-            return (mp_drawer_blob_t){p + off, bytes};
+            return (mp_blob_t){p + off, bytes};
     }
-    return (mp_drawer_blob_t){0};
+    return (mp_blob_t){0};
 }
 static mp_drawer_icon_t bundled_icon(const char *key)
 {
-    mp_drawer_blob_t b = entry(key);
+    mp_blob_t b = entry(key);
     if (b.bytes < 8)
         return (mp_drawer_icon_t){0};
     unsigned w = u16(b.data), h = u16(b.data + 2), psm = b.data[4];
@@ -46,14 +47,29 @@ static mp_drawer_icon_t bundled_icon(const char *key)
         return (mp_drawer_icon_t){0};
     return (mp_drawer_icon_t){b.data + 8, w, h, psm};
 }
+mp_blob_t mp_drawer_font(unsigned slot)
+{
+    char name[24];
+    snprintf(name, sizeof(name), "ui:font.%u", slot);
+    mp_blob_t b = entry(name);
+    return mp_font_valid(b, slot) ? b : (mp_blob_t){0};
+}
+void mp_drawer_title_font(uint8_t *data, size_t bytes)
+{
+    free(title_font);
+    title_font = data;
+    fonts[1] = (mp_blob_t){data, bytes};
+}
 void mp_drawer_assets_release(void)
 {
+    free(title_font);
+    title_font = NULL;
     for (unsigned i = 0; i < icon_count; i++)
         free((void *)icons[i].image.pixels);
     free(icons);
     icons = NULL;
     icon_count = 0;
-    pak = (mp_drawer_blob_t){0};
+    pak = (mp_blob_t){0};
     memset(fonts, 0, sizeof(fonts));
     memset(faces, 0, sizeof(faces));
     memset(arrows, 0, sizeof(arrows));
@@ -70,19 +86,13 @@ bool mp_drawer_assets(const uint8_t *p, size_t n)
         size_t off = u32(s + 8), sz = u32(s + 12);
         if (!within(off, sz, n) || sz < 32 || memcmp(p + off, "DCPK", 4) || u32(p + off + 4) != 1)
             return false;
-        pak = (mp_drawer_blob_t){p + off, sz};
+        pak = (mp_blob_t){p + off, sz};
         break;
     }
-    const char *const slots[] = {"ui:font.0", "ui:font.1", "ui:font.5"};
+    const unsigned slots[] = {0, 1, 5};
     for (unsigned i = 0; i < 3; i++) {
-        mp_drawer_blob_t b = entry(slots[i]);
-        if (!b.data || b.bytes < 16 || memcmp(b.data, "DCFA", 4) || u16(b.data + 4) != 3 ||
-            b.data[14] != 1)
-            return false;
-        unsigned count = u16(b.data + 6), cw = b.data[8], ch = b.data[9];
-        if (!count || !cw || !ch || count > (b.bytes - 16) / (8 + cw * ch))
-            return false;
-        fonts[i] = b;
+        fonts[i] = mp_drawer_font(slots[i]);
+        if (!fonts[i].data) return false;
     }
     for (unsigned i = 0; i < 5; i++)
         for (unsigned on = 0; on < 2; on++) {
@@ -250,41 +260,6 @@ static void image(canvas_t c, mp_drawer_icon_t a, int x, int y, int size, int al
         }
     }
 }
-static unsigned scalar(const char **cursor)
-{
-    const unsigned char *p = (const unsigned char *)*cursor;
-    unsigned n = *p++, a = 0;
-    if (n >= 0xf0) {
-        a = 3;
-        n &= 7;
-    } else if (n >= 0xe0) {
-        a = 2;
-        n &= 15;
-    } else if (n >= 0xc0) {
-        a = 1;
-        n &= 31;
-    }
-    while (a-- && (*p & 0xc0) == 0x80)
-        n = n << 6 | (*p++ & 63);
-    *cursor = (const char *)p;
-    return n;
-}
-static const uint8_t *glyph(const uint8_t *f, unsigned ch)
-{
-    unsigned lo = 0, hi = u16(f + 6);
-    while (lo < hi) {
-        unsigned m = (lo + hi) / 2;
-        const uint8_t *r = f + 16 + 8 * m;
-        unsigned cp = u32(r);
-        if (cp == ch)
-            return r;
-        if (cp < ch)
-            lo = m + 1;
-        else
-            hi = m;
-    }
-    return NULL;
-}
 static void caption(canvas_t c, int index, int x, int y, int w, int h, const char *s, uint16_t color,
                     bool center)
 {
@@ -295,7 +270,7 @@ static void caption(canvas_t c, int index, int x, int y, int w, int h, const cha
     const uint8_t *runs[MP_MAX_TITLE_BYTES + 3];
     bool ellipsis = false;
     for (const char *v = s; *v && used < MP_MAX_TITLE_BYTES + 1;) {
-        const uint8_t *r = glyph(f, scalar(&v));
+        const uint8_t *r = mp_font_glyph(f, mp_font_next(&v));
         int adv = r ? r[6] : cw;
         if (width + adv > w) {
             ellipsis = true;
@@ -305,7 +280,7 @@ static void caption(canvas_t c, int index, int x, int y, int w, int h, const cha
         width += adv;
     }
     if (ellipsis) {
-        const uint8_t *r = glyph(f, 0x2026);
+        const uint8_t *r = mp_font_glyph(f, 0x2026);
         int adv = r ? r[6] : cw;
         while (used && width + adv > w) {
             const uint8_t *last = runs[--used];

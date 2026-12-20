@@ -46,10 +46,10 @@ static bool prepare_reader_exit(void)
     return true;
 }
 
-static void restart_ui(const char *failure_message)
+static void restart_ui(const mp_config *deck, const char *failure_message)
 {
     uint16_t rotation = mp_ui_rotation();
-    esp_err_t err = mp_ui_start(rotation);
+    esp_err_t err = mp_ui_start(rotation, deck);
     if (err != ESP_OK) {
         ESP_ERROR_CHECK_WITHOUT_ABORT(mp_display_show_reload_error(rotation));
         mp_system_note(failure_message);
@@ -84,7 +84,7 @@ static void reload_config(const char *key, mp_config **current, uint32_t *genera
             ESP_LOGW(TAG, "display.rotation changed to %u; restart the device to apply it",
                      (unsigned)rotation);
         }
-        restart_ui(failure_message);
+        restart_ui(*current, failure_message);
         return;
     }
     char message[320];
@@ -93,7 +93,7 @@ static void reload_config(const char *key, mp_config **current, uint32_t *genera
     mp_bridge_set_error(message);
     /* A rejected card edit must not replace the live, known-good layout. */
     mp_system_note(failure_message);
-    restart_ui(failure_message);
+    restart_ui(*current, failure_message);
 }
 
 static void boot_stage(mp_boot_view_t *view, mp_boot_stage_t stage)
@@ -197,7 +197,7 @@ void app_main(void)
     if (uart_err != ESP_OK) ESP_LOGW(TAG, "debug capture unavailable");
     if (boot.no_touch || boot.no_card) vTaskDelayUntil(&notice_at, pdMS_TO_TICKS(850));
     boot_stage(&boot, MP_BOOT_KEYBOARD);
-    if (mp_ui_start(rotation) != ESP_OK) {
+    if (mp_ui_start(rotation, config) != ESP_OK) {
         boot_stage(&boot, MP_BOOT_ERROR);
         ESP_LOGE(TAG, "PocketJS guest did not start");
     }
@@ -214,7 +214,7 @@ void app_main(void)
         } else if (ui_stopped) {
             /* USB could not relinquish the card. Restore the settings UI
              * without attempting a filesystem read from the exported medium. */
-            restart_ui("读卡器切换失败");
+            restart_ui(config, "读卡器切换失败");
         }
         mp_bridge_set_usb(mp_hid_ready());
         char key[MP_PROFILE_KEY_MAX + 1];

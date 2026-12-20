@@ -54,7 +54,7 @@ idf.py -p COM3 flash
 <details>
 <summary>修改界面与实机抓屏</summary>
 
-[界面源码](ui/)使用 PocketJS 和 Solid。准备好[构建输入](components/pocketjs/README.md#prepare-build-inputs)后，修改界面时运行 `bash ui/build.sh` 重新打包，再构建固件。需要新增汉字时，将 `POCKET_FONT_REGULAR` 指向含这些字形的字体，并在 `POCKET_EXTRA_CHARS` 中列出新增字符。
+[界面源码](ui/)使用 PocketJS 和 Solid。准备好[构建输入](components/pocketjs/README.md#prepare-build-inputs)后，修改界面时运行 `bash ui/build.sh` 重新打包，再构建固件。自定义 YAML 的键名和页标题会从固件内置的 [Deck Sans 补充字库](main/assets/NOTICE.md#deck-sans-fallback)按需取字。更改这些中文标签只需重新加载键表，不必改字体或重编固件。`POCKET_FONT_REGULAR` 和 `POCKET_EXTRA_CHARS` 仍可用于更换界面基础字体或新增静态界面文案。
 
 连接 UART 并关闭串口监视器后，可用[抓屏脚本](tools/dump_screen.py)保存当前画面：
 
@@ -111,5 +111,5 @@ cc -std=c11 -Itests/host/stubs -Icomponents/macropad_config/include \
 | ESP Board Manager 生成的板级 C 文件 | [Espressif Modified MIT](components/gen_bmgr_codes/LICENSE)，仅供配合乐鑫产品使用。 |
 | PocketJS 组件与开机图形 | [组件来源与本地修改](components/pocketjs/README.md) · [MIT](components/pocketjs/pocket_runtime/LICENSE) · [开机图形来源](main/assets/NOTICE.md) |
 | stb_image 图像解码器 | [上游许可文本](components/macropad_image/STB_LICENSE.txt) |
-| Deck Sans / Deck Symbols 字体子集 | [字体来源](ui/fonts/NOTICE.txt) · [SIL OFL 1.1](ui/fonts/OFL.txt) |
+| Deck Sans 基础字体与完整映射字库 / Deck Symbols 字体子集 | [字体来源](ui/fonts/NOTICE.txt) · [SIL OFL 1.1](ui/fonts/OFL.txt) |
 | 桌面软件快捷键包的公共图标 | [逐图来源](examples/software-deck/README.md#图标来源) · [Tabler MIT](examples/software-deck/icon-licenses/Tabler-MIT.txt) · [Simple Icons CC0](examples/software-deck/icon-licenses/Simple-Icons-CC0.txt) |
