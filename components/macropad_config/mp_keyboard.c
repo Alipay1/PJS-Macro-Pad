@@ -31,19 +31,29 @@ bool mp_keyboard_play(const mp_action_t *action, mp_key_gesture_t gesture,
                       mp_keyboard_emit_t emit, void *ctx)
 {
     uint8_t state[MP_KEYBOARD_REPORT_SIZE] = {0};
-    if (!action || !emit) return false;
+    if (!action || !emit || (unsigned)gesture > MP_KEY_HOLD_UP) return false;
     if (action->kind == MP_ACTION_SEQUENCE) {
-        if (gesture != MP_KEY_CLICK || !action->sequence.count || action->sequence.count > MP_SEQUENCE_MAX_STEPS)
-            return false;
-        for (unsigned i = 0; i < action->sequence.count; ++i) {
-            if (mp_keyboard_apply(state, action->sequence.steps[i]) != MP_EDGE_OK ||
-                !emit(ctx, state)) return false;
+        const unsigned count = action->sequence.count;
+        if (!count || count > MP_SEQUENCE_MAX_STEPS) return false;
+
+        /* Only the final run of up edges belongs to lift. An earlier up may
+         * be needed before another down (e.g. G, G); never reorder those. */
+        unsigned release = count;
+        while (release && !action->sequence.steps[release - 1].down) --release;
+        if (!release || release == count) return false;
+        const unsigned first = gesture == MP_KEY_HOLD_UP ? release : 0;
+        const unsigned end = gesture == MP_KEY_HOLD_DOWN ? release : count;
+        /* Rebuild the held report on lift without sending the prefix again.
+         * Validate the complete sequence even when emitting just one phase. */
+        for (unsigned i = 0; i < count; ++i) {
+            if (mp_keyboard_apply(state, action->sequence.steps[i]) != MP_EDGE_OK) return false;
+            if (i >= first && i < end && !emit(ctx, state)) return false;
         }
-        return !state[0] && !state[2]; /* Never report success with a key held. */
+        return !state[0] && !state[2];
     }
 
-    if ((gesture == MP_KEY_CLICK && action->kind != MP_ACTION_TAP) ||
-        (gesture != MP_KEY_CLICK && action->kind != MP_ACTION_HOLD) || action->key_count > MP_KEYBOARD_KEYS)
+    if ((action->kind != MP_ACTION_TAP && action->kind != MP_ACTION_HOLD) ||
+        (action->kind == MP_ACTION_HOLD && gesture == MP_KEY_CLICK) || action->key_count > MP_KEYBOARD_KEYS)
         return false;
     const bool split = action->modifiers && action->key_count;
     if (gesture != MP_KEY_HOLD_UP) {

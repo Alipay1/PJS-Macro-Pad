@@ -45,7 +45,7 @@ python tools/install_software_deck.py --root build/sd-pack
 
 - 除 GNOME 外，系统及商业应用页按 **Windows 桌面版**默认键位设计。GNOME 的 Super 是键帽图例中的 Win；「终端」页专指 **GNOME Terminal**，不是任意 Linux 终端或 KDE。Windows 的剪贴历史需要在主机启用。
 - Vim 的移动、编辑、查找从**普通模式**开始。「行首插入」依次发 `g`、`I`，在第 1 列进入插入模式；单独 `I` 会跳过缩进。「矩形选择」发 `Ctrl+Q`，兼容把 `Ctrl+V` 映射为粘贴的 Windows/gVim 配置；终端若用 `Ctrl+Q` 控制流量，要先释放该热键。`/` 打开查找提示，需要自行输入并回车。单字母和符号以英文、美式物理键位为准。
-- 新包的 Altium「PCB 布线 → 拐角模式」使用 `sequence`，先升级支持该动作的固件再安装新包。已安装旧包的卡无需重装：固件也会让旧 `tap: [LEFT_SHIFT, SPACE]` 先松空格、后松 Shift。旁边的「拐角方向」仍只发空格。
+- 新包的 Altium「PCB 布线 → 拐角模式」使用 `sequence`，先升级支持该动作的固件再安装新包。已安装旧包的卡无需重装：旧 `tap: [LEFT_SHIFT, SPACE]` 与新 `sequence` 一样，触屏时先按 Shift 再按空格，手指抬起或滑出时先松空格、后松 Shift。旁边的「拐角方向」仍只发空格。
 - Photoshop 的单字母工具键取决于当前工具组；出入点、匹配帧等 Premiere 命令要先选对监视器或时间线，「波纹删除」使用**时间线面板**的 Alt+Backspace。Particle Illusion 与 Illustrator 是两个不同程序，前者应在粒子编辑器内使用，不要把 `Ctrl+W` 发给宿主程序。
 - 两款显卡的录制、截图、保存回放分别映射如下；「保存回放」不会补录未开启回放时的画面。先启用对应驱动的录制/游戏内覆盖层；要录桌面需允许桌面捕获，GIF、摄像头等依硬件和设置而定。在 AMD 热键设置或 NVIDIA `Alt+Z` → 设置 → 键盘快捷键核对改键。若显卡热键抢占 Adobe 等应用的组合键，请修改一端的绑定。
 

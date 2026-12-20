@@ -6,6 +6,9 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#ifdef MP_HIL_KEY_CAPTURE
+#include "freertos/task.h"
+#endif
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "mp_audio.h"
@@ -38,7 +41,6 @@ typedef struct {
     bool error;
     char error_text[160];
     int32_t pressed;
-    int32_t pending;
     int32_t settings_pressed;
     bool settings_dragging;
     bool settings_open;
@@ -90,7 +92,6 @@ static void page_changed_locked(void)
     mp_hid_release_all();
     mp_ble_release_all();
     s_state.pressed = MP_BRIDGE_NONE;
-    s_state.pending = MP_BRIDGE_NONE;
     s_state.hold_active = false;
     ESP_LOGI(TAG, "page %u", (unsigned)current_index_locked());
 }
@@ -129,7 +130,7 @@ static int32_t hit_test_locked(int x, int y)
     return MP_BRIDGE_NONE;
 }
 
-static void cancel_locked(void)
+static void end_touch_locked(void)
 {
     if (s_state.hold_active) {
         mp_hid_hold_release();
@@ -137,7 +138,6 @@ static void cancel_locked(void)
         s_state.hold_active = false;
     }
     s_state.pressed = MP_BRIDGE_NONE;
-    s_state.pending = MP_BRIDGE_NONE;
 }
 
 bool mp_bridge_trace_ready(void)
@@ -238,24 +238,11 @@ esp_err_t mp_bridge_preview(int page)
     return err;
 }
 
-static void fire_locked(const mp_key_t *key)
+static void press_hid_locked(const mp_action_t *action)
 {
-    switch (key->action.kind) {
-    case MP_ACTION_SEQUENCE:
-    case MP_ACTION_TAP:
-        mp_hid_tap(&key->action);
-        mp_ble_tap(&key->action);
-        break;
-    case MP_ACTION_CONSUMER:
-        mp_hid_consumer(&key->action);
-        mp_ble_consumer(&key->action);
-        break;
-    case MP_ACTION_GOTO:
-        visit_page_locked(key->action.target_page);
-        break;
-    case MP_ACTION_HOLD:
-        break;
-    }
+    mp_hid_hold_press(action);
+    mp_ble_hold_press(action);
+    s_state.hold_active = true;
     s_state.stats.actions++;
 }
 
@@ -270,6 +257,17 @@ esp_err_t mp_bridge_route_info(int32_t *route_page, int32_t *previous_page)
     *previous_page = s_state.settings_open ? -1 : current_index_locked();
     unlock();
     return *route_page >= 0 ? ESP_OK : ESP_ERR_NOT_FOUND;
+}
+
+/* A back-to-back down/up cannot distinguish a held chord from a tap on
+ * lift. Keep the UI responsive and never release a replacement contact. */
+static bool test_dwell_locked(void)
+{
+    uint32_t action = s_state.stats.actions;
+    unlock();
+    vTaskDelay(pdMS_TO_TICKS(350));
+    lock();
+    return s_state.hold_active && s_state.stats.actions == action;
 }
 
 esp_err_t mp_bridge_test_route(mp_route_test_t test, int32_t *actual_kind)
@@ -307,17 +305,22 @@ esp_err_t mp_bridge_test_route(mp_route_test_t test, int32_t *actual_kind)
             s_state.pressed == MP_BRIDGE_NONE && !s_state.hold_active) {
             *actual_kind = a->kind;
             if (tmp) { /* Parsed fixture; do not replace the live card configuration. */
-                fire_locked(key);
-                err = ESP_OK;
+                press_hid_locked(a);
+                if (test_dwell_locked()) {
+                    end_touch_locked();
+                    err = ESP_OK;
+                }
             } else if (p == current_index_locked()) {
                 const mp_page_t *page = current_page_locked();
                 mp_rect_t cell;
                 if (mp_layout_cell(s_state.rotation, page->rows, page->cols, key->row, key->col, &cell)) {
                     int x = cell.x + cell.w / 2, y = cell.y + cell.h / 2;
                     if (touch_down_locked(x, y) == ((key->row << 8) | key->col)) {
-                        touch_up_locked(x, y);
-                        err = ESP_OK;
-                    } else cancel_locked();
+                        if (test_dwell_locked()) {
+                            touch_up_locked(x, y);
+                            err = ESP_OK;
+                        }
+                    } else end_touch_locked();
                 }
             }
         }
@@ -333,10 +336,10 @@ static int32_t touch_down_locked(int x, int y)
     if (s_state.settings_open) {
         return MP_BRIDGE_NONE;
     }
+    if (s_state.pressed != MP_BRIDGE_NONE || s_state.hold_active) return s_state.pressed;
     const mp_page_t *page = current_page_locked();
     int32_t code = hit_test_locked(x, y);
     s_state.pressed = code;
-    s_state.pending = MP_BRIDGE_NONE;
     if (page == NULL || code < 0) {
         return code;
     }
@@ -345,13 +348,9 @@ static int32_t touch_down_locked(int x, int y)
         return MP_BRIDGE_NONE;
     }
     mp_audio_play_key();
-    if (key->action.kind == MP_ACTION_HOLD) {
-        mp_hid_hold_press(&key->action);
-        mp_ble_hold_press(&key->action);
-        s_state.hold_active = true;
-    } else {
-        s_state.pending = code;
-    }
+    /* Only navigation waits for a confirmed tap. The HID workers own a
+     * copy of the action until lift, slide-out or contact cancellation. */
+    if (key->action.kind != MP_ACTION_GOTO) press_hid_locked(&key->action);
     s_state.stats.touch_down++;
     return code;
 }
@@ -362,18 +361,16 @@ static void touch_up_locked(int x, int y)
         return;
     }
     int32_t code = hit_test_locked(x, y);
-    if (code == s_state.pressed && code >= 0) {
+    if (code != s_state.pressed) {
+        s_state.stats.touch_rejected++;
+    } else if (code >= 0 && !s_state.hold_active) {
         const mp_page_t *page = current_page_locked();
-        const mp_key_t *key =
-            page != NULL ? mp_page_key_at(page, (uint8_t)(code >> 8), (uint8_t)(code & 0xFF)) : NULL;
-        if (key != NULL && s_state.pending == code) {
-            fire_locked(key);
-        } else if (s_state.hold_active) {
-            mp_hid_hold_release();
-            mp_ble_hold_release();
-            s_state.hold_active = false;
+        const mp_key_t *key = page ? mp_page_key_at(page, (uint8_t)(code >> 8), (uint8_t)code) : NULL;
+        if (key && key->action.kind == MP_ACTION_GOTO) {
+            visit_page_locked(key->action.target_page);
+            s_state.stats.actions++;
         }
-    } else if (code == s_state.pressed) {
+    } else if (code < 0) {
         switch (code) {
         case MP_BRIDGE_HISTORY_BACK:
             if (mp_history_back(&s_state.history)) page_changed_locked();
@@ -389,13 +386,8 @@ static void touch_up_locked(int x, int y)
         default:
             break;
         }
-    } else {
-        s_state.stats.touch_rejected++;
-        cancel_locked();
-        return;
     }
-    s_state.pressed = MP_BRIDGE_NONE;
-    s_state.pending = MP_BRIDGE_NONE;
+    end_touch_locked();
 }
 
 /* ------------------------------------------------------------------ */
@@ -573,7 +565,7 @@ static JSValue js_select_page(JSContext *c, JSValueConst self, int argc, JSValue
     bool ok = !s_state.settings_open && s_state.pressed == MP_BRIDGE_WHEEL &&
               generation == s_state.generation && s_state.config && target >= 0 &&
               target < mp_config_page_count(s_state.config);
-    if (ok) { visit_page_locked((uint16_t)target); cancel_locked(); }
+    if (ok) { visit_page_locked((uint16_t)target); end_touch_locked(); }
     unlock();
     return JS_NewBool(c, ok);
 }
@@ -673,11 +665,11 @@ static JSValue js_touch(JSContext *ctx, JSValueConst this_val, int argc, JSValue
         touch_up_locked(x, y);
         break;
     case 3:
-        if (s_state.pressed != MP_BRIDGE_WHEEL && hit_test_locked(x, y) != s_state.pressed) cancel_locked();
+        if (s_state.pressed != MP_BRIDGE_WHEEL && hit_test_locked(x, y) != s_state.pressed) end_touch_locked();
         result = s_state.pressed;
         break;
     default:
-        cancel_locked();
+        end_touch_locked();
         break;
     }
     unlock();
@@ -1076,7 +1068,6 @@ void mp_bridge_begin(mp_config *config, uint32_t generation)
     mp_history_reset(&s_state.history, config != NULL ? mp_config_start_page(config) : 0);
     s_state.rotation = config != NULL ? mp_config_rotation(config) : 0;
     s_state.pressed = MP_BRIDGE_NONE;
-    s_state.pending = MP_BRIDGE_NONE;
     s_state.hold_active = false;
     s_state.request = MP_BRIDGE_REQUEST_NONE;
     s_state.error = false;
@@ -1096,7 +1087,6 @@ void mp_bridge_set_config(mp_config *config, uint32_t generation, const char *er
     mp_history_reset(&s_state.history, config != NULL ? mp_config_start_page(config) : 0);
     s_state.rotation = config != NULL ? mp_config_rotation(config) : 0;
     s_state.pressed = MP_BRIDGE_NONE;
-    s_state.pending = MP_BRIDGE_NONE;
     s_state.hold_active = false;
     s_state.request = MP_BRIDGE_REQUEST_NONE;
     s_state.error = error != NULL && error[0] != '\0';
@@ -1126,9 +1116,7 @@ void mp_bridge_set_rotation(uint16_t rotation)
     lock();
     if (s_state.rotation != rotation) {
         s_state.rotation = rotation;
-        s_state.pressed = MP_BRIDGE_NONE;
-        s_state.pending = MP_BRIDGE_NONE;
-        s_state.hold_active = false;
+        end_touch_locked();
     }
     unlock();
 }
@@ -1138,7 +1126,6 @@ void mp_bridge_reset_page(void)
     lock();
     mp_history_reset(&s_state.history, s_state.config != NULL ? mp_config_start_page(s_state.config) : 0);
     s_state.pressed = MP_BRIDGE_NONE;
-    s_state.pending = MP_BRIDGE_NONE;
     s_state.hold_active = false;
     unlock();
     mp_hid_release_all();

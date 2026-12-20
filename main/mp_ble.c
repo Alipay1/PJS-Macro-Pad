@@ -312,19 +312,24 @@ static bool keyboard_edge(void *arg, uint8_t report[MP_KEYBOARD_REPORT_SIZE])
            send_report(MP_KEYBOARD_REPORT_ID, report, MP_KEYBOARD_REPORT_SIZE) == ESP_OK;
 }
 
-static bool play_keyboard(const mp_action_t *action, mp_key_gesture_t gesture, unsigned epoch)
-{
-    key_tx_t tx = { .epoch = epoch };
-    if (mp_keyboard_play(action, gesture, keyboard_edge, &tx)) return true;
-    s_neutral_pending = true;
-    return false;
-}
-
-static void send_consumer(const mp_action_t *action)
+static bool send_consumer(const mp_action_t *action)
 {
     uint8_t report[MP_CONSUMER_REPORT_SIZE];
     mp_action_consumer_report(action, report);
-    send_report(MP_CONSUMER_REPORT_ID, report, sizeof(report));
+    return send_report(MP_CONSUMER_REPORT_ID, report, sizeof(report)) == ESP_OK;
+}
+
+static bool play_key(const mp_action_t *action, mp_key_gesture_t gesture, unsigned epoch)
+{
+    if (action->kind == MP_ACTION_CONSUMER && gesture != MP_KEY_CLICK) {
+        const mp_action_t *media = gesture == MP_KEY_HOLD_DOWN ? action : NULL;
+        if (epoch == s_epoch && enabled() && send_consumer(media)) return true;
+    } else {
+        key_tx_t tx = { .epoch = epoch };
+        if (mp_keyboard_play(action, gesture, keyboard_edge, &tx)) return true;
+    }
+    s_neutral_pending = true;
+    return false;
 }
 
 static bool release_reports(void)
@@ -348,16 +353,18 @@ static void process_action(const ble_item_t *item)
     if (item->epoch != s_epoch) return;
     switch (item->kind) {
     case BLE_ITEM_TAP:
-        play_keyboard(&item->action, MP_KEY_CLICK, item->epoch);
+        play_key(&item->action, MP_KEY_CLICK, item->epoch);
         break;
     case BLE_ITEM_HOLD_PRESS:
         s_hold_action = item->action;
-        s_hold_active = play_keyboard(&item->action, MP_KEY_HOLD_DOWN, item->epoch);
+        s_hold_active = play_key(&item->action, MP_KEY_HOLD_DOWN, item->epoch);
+        /* A quick lift may already be queued behind the last down edge. */
+        if (s_hold_active) vTaskDelay(pdMS_TO_TICKS(MP_KEYBOARD_EDGE_INTERVAL_MS));
         break;
     case BLE_ITEM_HOLD_RELEASE:
         if (s_hold_active) {
             s_hold_active = false;
-            play_keyboard(&s_hold_action, MP_KEY_HOLD_UP, item->epoch);
+            play_key(&s_hold_action, MP_KEY_HOLD_UP, item->epoch);
         }
         break;
     case BLE_ITEM_CONSUMER:
@@ -550,8 +557,8 @@ void mp_ble_hold_press(const mp_action_t *action)
 
 void mp_ble_hold_release(void)
 {
-    if (enabled()) {
-        enqueue(BLE_ITEM_HOLD_RELEASE, NULL);
+    if (enabled() && enqueue(BLE_ITEM_HOLD_RELEASE, NULL) != ESP_OK) {
+        mp_ble_release_all();
     }
 }
 

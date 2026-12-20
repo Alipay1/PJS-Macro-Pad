@@ -65,6 +65,11 @@ class OfflineYamlDocs(unittest.TestCase):
             template = yaml.safe_load((pack / 'examples/template/macropad.yaml').read_bytes())['pages']
             self.assertEqual({kind for p in template for k in p['keys'] for kind in k['action']},
                              {'tap', 'hold', 'sequence', 'consumer', 'goto'})
+            sequences = {k['label']: k['action']['sequence'] for p in template for k in p['keys']
+                         if 'sequence' in k['action']}
+            self.assertEqual(sequences['Shift+Space'], [{'down': 'LEFT_SHIFT'}, {'down': 'SPACE'},
+                                                        {'up': 'SPACE'}, {'up': 'LEFT_SHIFT'}])
+            self.assertEqual(sequences['Vim gg'], [{'down': 'G'}, {'up': 'G'}] * 2)
             self.assertEqual({p['icon']['mode'] for p in template}, {'ascii', 'image'})
             self.assertEqual([k['at'] for k in template[0]['keys'] if k.get('highlight') is True],
                              [[0, 0], [1, 1]])

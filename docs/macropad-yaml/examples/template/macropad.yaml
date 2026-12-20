@@ -11,6 +11,7 @@ pages:
     icon: {mode: ascii, value: W}
     grid: {rows: 2, cols: 2}
     keys:
+      # 按下：Ctrl → C；松手：先松 C，再松 Ctrl。
       - {at: [0, 0], label: 复制, highlight: true, action: {tap: [LEFT_CTRL, C]}}
       - {at: [0, 1], label: 向左, action: {hold: [LEFT]}}
       - {at: [1, 0], label: 静音, action: {consumer: MUTE}}
@@ -24,6 +25,7 @@ pages:
     keys:
       - at: [0, 0]
         label: Vim gg
+        # 第一次 G 必须先松开，第二次 G 一直保持到手指抬起。
         action:
           sequence:
             - down: G
@@ -32,3 +34,13 @@ pages:
             - up: G
       - {at: [0, 1], label: Esc, action: {tap: ['kbd:0x29']}}
       - {at: [1, 0], label: 工作, highlight: true, action: {goto: work}}
+      - at: [1, 1]
+        label: Shift+Space
+        action:
+          sequence:
+            # 手指按下：按住 Shift，再按住空格。
+            - down: LEFT_SHIFT
+            - down: SPACE
+            # 手指抬起或滑出：先松空格，再松 Shift。
+            - up: SPACE
+            - up: LEFT_SHIFT

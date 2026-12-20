@@ -11,6 +11,8 @@ typedef enum { MP_EDGE_OK, MP_EDGE_ALREADY_DOWN, MP_EDGE_NOT_DOWN, MP_EDGE_FULL 
 /* edge.usage has already passed the HID keyboard usage lookup. */
 mp_edge_result_t mp_keyboard_apply(uint8_t report[MP_KEYBOARD_REPORT_SIZE], mp_key_edge_t edge);
 
+/* Touch drives DOWN and UP separately for tap, hold and sequence. CLICK
+ * remains available for a programmatic one-shot tap or sequence. */
 typedef enum { MP_KEY_CLICK, MP_KEY_HOLD_DOWN, MP_KEY_HOLD_UP } mp_key_gesture_t;
 /* The transport consumes the report before returning; false aborts the rest
  * of the gesture. The sender owns recovery to neutral on failure/cancel. */

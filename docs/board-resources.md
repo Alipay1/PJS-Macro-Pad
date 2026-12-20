@@ -46,7 +46,7 @@ python tools/board_hil.py -p COM3 --command "STATE touch" --log captures/touch.j
 | `TOUCHSTAT` / `TOUCHERR` / `TOUCHEDGES` | 真实任务的累计采样数/错误数、I²C 错误/非法报文、按下/抬起次数；任务未采过样则返回 `ESP_ERR_INVALID_STATE` |
 | `CAMERA` | 尝试获取一帧 RGB565；DQBUF 有 2 秒上限，失败清理 CSI/I²C/共享 LDO 引用，不保存像素 |
 
-USB 按键专项用 `MP_BOARD_HIL=ON`、`MP_HIL_KEY_CAPTURE=ON` 编译。连接 UART 与 USB OTG 后运行 `python tools/key_edges_smoke.py -p COM3 -o captures/key-edges`（替换为实际 UART，需 pyserial、hidapi）。脚本用串口切页、dump 板载画面、注入固定动作，再从 USB 中断端点读取原始报文。采集版在原报告描述符外包一层厂商集合，避免向电脑当前应用打字；正式固件无该集合及按键注入命令。
+USB 按键专项用 `MP_BOARD_HIL=ON`、`MP_HIL_KEY_CAPTURE=ON` 编译。连接 UART 与 USB OTG 后运行 `python tools/key_edges_smoke.py -p COM3 -o captures/key-edges`（替换为实际 UART，需 pyserial、hidapi）。脚本用串口切页、dump 板载画面、注入固定动作，再从 USB 中断端点读取原始报文。采集固件模拟按住 350 ms；除逐帧核对顺序外，脚本要求首个按下报告在 200 ms 内到达，最后一次按下和首次释放间隔至少 200 ms，防止松手后才快速连发整组报告。采集版在原报告描述符外包一层厂商集合，避免向电脑当前应用打字；正式固件无该集合及按键注入命令。
 
 `MPWHEEL` 回放轮盘拖动。板级 HIL 固件另提供 `MPNAV S` 读取当前页和箭头状态，`MPNAV B` / `F` 点左／右箭头，`MPNAV G` 点本页第一个指向其他页的 `goto` 键。回放使用当前布局的触摸坐标；实际手指接触会取消回放。USB 设置使用 `MPSET`，无线单次故障使用 `MPWL`。
 

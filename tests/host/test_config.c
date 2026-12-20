@@ -119,6 +119,8 @@ static void test_sample(void)
         uint8_t report[MP_CONSUMER_REPORT_SIZE];
         mp_action_consumer_report(&mute->action, report);
         CHECK(report[0] == 0xE2 && report[1] == 0x00);
+        mp_action_consumer_report(NULL, report); /* Lift must clear the same report. */
+        CHECK(report[0] == 0 && report[1] == 0);
     }
     const mp_key_t *back = mp_page_key_at(tools, 1, 1);
     CHECK(back != NULL && back->action.kind == MP_ACTION_GOTO && back->action.target_page == 0);
@@ -625,15 +627,25 @@ static const uint8_t shift_space[][MP_KEYBOARD_REPORT_SIZE] = {
     {2}, {2, 0, 0x2c}, {2}, {0}
 };
 
-static void check_click(const mp_action_t *a, const uint8_t expected[][MP_KEYBOARD_REPORT_SIZE], unsigned n)
+static void check_phase(const mp_action_t *a, mp_key_gesture_t phase,
+                        const uint8_t expected[][MP_KEYBOARD_REPORT_SIZE], unsigned n)
 {
     recorder_t r = {0};
-    CHECK(mp_keyboard_play(a, MP_KEY_CLICK, record_edge, &r));
+    CHECK(mp_keyboard_play(a, phase, record_edge, &r));
     CHECK(r.count == n && memcmp(expected, r.reports, n * MP_KEYBOARD_REPORT_SIZE) == 0);
     for (unsigned i = 1; i <= n; ++i) { /* A failed transfer must not execute any later edge. */
         r = (recorder_t){ .fail_at = i };
-        CHECK(!mp_keyboard_play(a, MP_KEY_CLICK, record_edge, &r) && r.count == i);
+        CHECK(!mp_keyboard_play(a, phase, record_edge, &r) && r.count == i);
     }
+}
+
+static void check_gesture(const mp_action_t *a, const uint8_t expected[][MP_KEYBOARD_REPORT_SIZE],
+                          unsigned pressed, unsigned total)
+{
+    /* Separate recorders catch early releases and presses replayed on lift. */
+    check_phase(a, MP_KEY_HOLD_DOWN, expected, pressed);
+    check_phase(a, MP_KEY_HOLD_UP, expected + pressed, total - pressed);
+    if (a->kind != MP_ACTION_HOLD) check_phase(a, MP_KEY_CLICK, expected, total);
 }
 
 #define EDGE_PAGE "version: 1\nstart_page: a\npages:\n  - id: a\n    grid: {rows: 1, cols: 1}\n    keys:\n"
@@ -656,29 +668,33 @@ static void test_key_edges(void)
     mp_config *merged = NULL;
     CHECK(mp_config_parse_overlay(cfg, overlay, strlen(overlay), &merged, NULL) == ESP_OK);
     mp_config_free(cfg); /* Both overlay and queued copies must own their edges. */
-    check_click(&copied, shift_space, 4);
+    check_gesture(&copied, shift_space, 2, 4);
     if (reloaded) {
         const mp_action_t *restored = &mp_config_page(reloaded, 0)->keys[0].action;
         CHECK(restored->kind == MP_ACTION_SEQUENCE && restored->sequence.count == 4);
-        check_click(restored, shift_space, 4);
+        check_gesture(restored, shift_space, 2, 4);
     }
-    if (merged) check_click(&mp_config_page(merged, 0)->keys[0].action, shift_space, 4);
+    if (merged) check_gesture(&mp_config_page(merged, 0)->keys[0].action, shift_space, 2, 4);
     mp_config_free(merged);
     mp_config_free(reloaded);
 
     const mp_action_t chord = {.kind=MP_ACTION_TAP, .modifiers=2, .keys={0x2c}, .key_count=1};
-    check_click(&chord, shift_space, 4);
+    check_gesture(&chord, shift_space, 2, 4);
     const uint8_t space[][MP_KEYBOARD_REPORT_SIZE] = {{0,0,0x2c}, {0}};
-    check_click(&(mp_action_t){.kind=MP_ACTION_TAP, .keys={0x2c}, .key_count=1}, space, 2);
+    check_gesture(&(mp_action_t){.kind=MP_ACTION_TAP, .keys={0x2c}, .key_count=1}, space, 1, 2);
     const uint8_t only_mod[][MP_KEYBOARD_REPORT_SIZE] = {{0x20}, {0}};
-    check_click(&(mp_action_t){.kind=MP_ACTION_TAP, .modifiers=0x20}, only_mod, 2);
+    check_gesture(&(mp_action_t){.kind=MP_ACTION_TAP, .modifiers=0x20}, only_mod, 1, 2);
     const uint8_t multi[][MP_KEYBOARD_REPORT_SIZE] = {{3}, {3,0,4,5}, {3}, {0}};
-    check_click(&(mp_action_t){.kind=MP_ACTION_TAP, .modifiers=3, .keys={4,5}, .key_count=2}, multi, 4);
+    check_gesture(&(mp_action_t){.kind=MP_ACTION_TAP, .modifiers=3, .keys={4,5}, .key_count=2}, multi, 2, 4);
     mp_action_t hold = chord; hold.kind = MP_ACTION_HOLD;
-    recorder_t r = {0};
-    CHECK(mp_keyboard_play(&hold, MP_KEY_HOLD_DOWN, record_edge, &r) && r.count == 2);
-    CHECK(mp_keyboard_play(&hold, MP_KEY_HOLD_UP, record_edge, &r) && r.count == 4);
-    CHECK(memcmp(r.reports, shift_space, sizeof(shift_space)) == 0);
+    check_gesture(&hold, shift_space, 2, 4);
+
+    cfg = parse_ok(EDGE_ACTION "{sequence: [{down: G}, {up: G}, {down: G}, {up: G}]}}\n");
+    if (cfg) {
+        const uint8_t gg[][MP_KEYBOARD_REPORT_SIZE] = {{0,0,0x0a}, {0}, {0,0,0x0a}, {0}};
+        check_gesture(&mp_config_page(cfg, 0)->keys[0].action, gg, 3, 4);
+        mp_config_free(cfg);
+    }
 
     uint8_t full[MP_KEYBOARD_REPORT_SIZE] = {0};
     for (uint8_t u=4; u<10; ++u) CHECK(mp_keyboard_apply(full, (mp_key_edge_t){u,true}) == MP_EDGE_OK);
@@ -694,7 +710,7 @@ static void test_key_edges(void)
         const uint8_t want[][MP_KEYBOARD_REPORT_SIZE] = {
             {32}, {32,0,4}, {32,0,4,5}, {32,0,5}, {0,0,5}, {0,0,5,4}, {0,0,4}, {0}
         };
-        check_click(&mp_config_page(cfg,0)->keys[0].action, want, 8);
+        check_gesture(&mp_config_page(cfg,0)->keys[0].action, want, 6, 8);
         mp_config_free(cfg);
     }
     expect_error(EDGE_ACTION "{sequence: []}}\n", "1..");
@@ -714,7 +730,14 @@ static void test_key_edges(void)
     for (unsigned i=0; i<MP_SEQUENCE_MAX_STEPS/2; ++i) strcat(limit, i ? ", {down: A}, {up: A}" : "{down: A}, {up: A}");
     size_t end = strlen(limit);
     strcpy(limit + end, "]}}\n");
-    mp_config_free(parse_ok(limit));
+    cfg = parse_ok(limit);
+    if (cfg) {
+        uint8_t repeated[MP_SEQUENCE_MAX_STEPS][MP_KEYBOARD_REPORT_SIZE] = {0};
+        for (unsigned i = 0; i < MP_SEQUENCE_MAX_STEPS; i += 2) repeated[i][2] = 4;
+        check_gesture(&mp_config_page(cfg, 0)->keys[0].action, repeated,
+                      MP_SEQUENCE_MAX_STEPS - 1, MP_SEQUENCE_MAX_STEPS);
+        mp_config_free(cfg);
+    }
     strcpy(limit + end, ", {down: A}]}}\n");
     expect_error(limit, "1..");
 }
@@ -744,17 +767,17 @@ static void test_software_pack(const char *path)
             const mp_key_t *key = mp_page_key_at(p, p->keys[k].row, p->keys[k].col);
             if (!strcmp(p->id, "ad-route") && key && key->row == 0 && key->col == 4) {
                 CHECK(key->action.kind == MP_ACTION_SEQUENCE);
-                check_click(&key->action, shift_space, 4);
+                check_gesture(&key->action, shift_space, 2, 4);
             } else if (!strcmp(p->id, "vim-mode") && key && key->row == 0 && key->col == 3) {
                 const uint8_t gi[][MP_KEYBOARD_REPORT_SIZE] = {{0,0,0x0a},{0},{2},{2,0,0x0c},{2},{0}};
                 CHECK(key->action.kind == MP_ACTION_SEQUENCE);
-                check_click(&key->action, gi, 6);
+                check_gesture(&key->action, gi, 4, 6);
             } else {
                 CHECK(key && key->action.kind == MP_ACTION_TAP && key->action.key_count == 1);
             }
             if (!strcmp(p->id, "xl-data") && key && key->row == 0 && key->col == 4) {
                 const uint8_t recalc[][MP_KEYBOARD_REPORT_SIZE] = {{5}, {5,0,0x42}, {5}, {0}};
-                check_click(&key->action, recalc, 4);
+                check_gesture(&key->action, recalc, 2, 4);
             }
             if (!strcmp(p->id, "vim-mode") && key && key->row == 1 && key->col == 4)
                 CHECK(key->action.modifiers == 1 && key->action.keys[0] == 0x14); /* Ctrl+Q */

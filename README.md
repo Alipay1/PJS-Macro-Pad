@@ -32,7 +32,9 @@
 
 同页可给多个键设置 `highlight: true`。整页没写 `highlight` 时沿用左上角高亮；写了以后，只有标为 `true` 的键高亮。
 
-键位支持 `tap` 点按、`hold` 按住、`sequence` 有序按下/抬起、`consumer` 控制媒体、`goto` 跳转页面。旧配置里的 `tap: [LEFT_SHIFT, SPACE]` 也会先松开空格、再松开 Shift，不需要重写卡。要替换整张内置页，沿用它的 ID 即可；要切换横竖屏，修改 `display.rotation` 后重启。见 [YAML 编写指南](docs/macropad-yaml/macropad-yaml-guide.md)和[内置键表](main/default_macropad.yaml)。要在卡上查阅，将[离线文档包](docs/macropad-yaml/README.md)整个复制到 TF 卡根目录。
+键盘键（`tap`、`hold`、`sequence`）和媒体键（`consumer`）随手指按下和释放。例如，`tap: [LEFT_SHIFT, SPACE]` 在触屏时先按 Shift 再按空格，松手或滑出键帽时先松空格再松 Shift。原有键表不需要修改。`goto` 仍在同一键帽上松手时跳转。
+
+要替换整张内置页，沿用它的 ID 即可；要切换横竖屏，修改 `display.rotation` 后重启。见 [YAML 编写指南](docs/macropad-yaml/macropad-yaml-guide.md)、[含按下与释放示例的模板](docs/macropad-yaml/examples/template/macropad.yaml)和[内置键表](main/default_macropad.yaml)。要在卡上查阅，将[离线文档包](docs/macropad-yaml/README.md)整个复制到 TF 卡根目录。
 
 [桌面软件快捷键包](examples/software-deck/README.md#安装到卡)提供 **38 个分类页、375 个快捷键**，包括 KiCad 布线、Vim 编辑、Photoshop 图层和 Excel 工作表导航等布局。
 

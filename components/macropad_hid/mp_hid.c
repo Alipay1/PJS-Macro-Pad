@@ -297,26 +297,24 @@ static bool keyboard_edge(void *arg, uint8_t report[MP_KEYBOARD_REPORT_SIZE])
     return tx->epoch == s_epoch && send_report(MP_KEYBOARD_REPORT_ID, report, MP_KEYBOARD_REPORT_SIZE);
 }
 
-static bool play_keyboard(const mp_action_t *action, mp_key_gesture_t gesture, unsigned epoch)
-{
-    key_tx_t tx = { .epoch = epoch };
-    if (mp_keyboard_play(action, gesture, keyboard_edge, &tx)) return true;
-    s_neutral_pending = true;
-    return false;
-}
-
-static void send_consumer(const mp_action_t *action)
+static bool send_consumer(const mp_action_t *action)
 {
     uint8_t report[MP_CONSUMER_REPORT_SIZE];
     mp_action_consumer_report(action, report);
-    ESP_LOGI(TAG, "consumer %02x %02x", report[0], report[1]);
-    send_report(MP_CONSUMER_REPORT_ID, report, sizeof(report));
+    return send_report(MP_CONSUMER_REPORT_ID, report, sizeof(report));
 }
 
-static void send_consumer_zero(void)
+static bool play_key(const mp_action_t *action, mp_key_gesture_t gesture, unsigned epoch)
 {
-    uint8_t report[MP_CONSUMER_REPORT_SIZE] = { 0 };
-    send_report(MP_CONSUMER_REPORT_ID, report, sizeof(report));
+    if (action->kind == MP_ACTION_CONSUMER && gesture != MP_KEY_CLICK) {
+        const mp_action_t *media = gesture == MP_KEY_HOLD_DOWN ? action : NULL;
+        if (epoch == s_epoch && send_consumer(media)) return true;
+    } else {
+        key_tx_t tx = { .epoch = epoch };
+        if (mp_keyboard_play(action, gesture, keyboard_edge, &tx)) return true;
+    }
+    s_neutral_pending = true;
+    return false;
 }
 
 static bool release_everything(void)
@@ -346,21 +344,23 @@ static void hid_task(void *arg)
         case MP_HID_ITEM_RELEASE_ALL:
             break; /* Wake-up only; the neutral barrier above owns recovery. */
         case MP_HID_ITEM_TAP:
-            play_keyboard(&item.action, MP_KEY_CLICK, item.epoch);
+            play_key(&item.action, MP_KEY_CLICK, item.epoch);
             break;
         case MP_HID_ITEM_HOLD_PRESS:
             s_hold_action = item.action;
-            s_hold_active = play_keyboard(&item.action, MP_KEY_HOLD_DOWN, item.epoch);
+            s_hold_active = play_key(&item.action, MP_KEY_HOLD_DOWN, item.epoch);
+            /* A quick lift may already be queued behind the last down edge. */
+            if (s_hold_active) vTaskDelay(pdMS_TO_TICKS(MP_KEYBOARD_EDGE_INTERVAL_MS));
             break;
         case MP_HID_ITEM_HOLD_RELEASE:
             if (s_hold_active) {
                 s_hold_active = false;
-                play_keyboard(&s_hold_action, MP_KEY_HOLD_UP, item.epoch);
+                play_key(&s_hold_action, MP_KEY_HOLD_UP, item.epoch);
             }
             break;
         case MP_HID_ITEM_CONSUMER:
             send_consumer(&item.action);
-            send_consumer_zero();
+            send_consumer(NULL);
             break;
         }
     }
@@ -487,7 +487,7 @@ void mp_hid_hold_press(const mp_action_t *action)
 void mp_hid_hold_release(void)
 {
     mp_hid_item_t item = { .kind = MP_HID_ITEM_HOLD_RELEASE };
-    enqueue(&item, true);
+    if (!enqueue(&item, true)) mp_hid_release_all();
 }
 
 void mp_hid_consumer(const mp_action_t *action)

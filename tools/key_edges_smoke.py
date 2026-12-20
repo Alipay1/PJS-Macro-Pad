@@ -46,8 +46,13 @@ def capture(dev, uart, worker, case):
                               (len(reports) >= len(expected) and time.monotonic() - last > .1)):
             break
     status, kind, _ = pending.result()
+    # The capture build holds the simulated contact for 350 ms. Check the
+    # interval between the last press and first break, not just total time.
+    split = len(expected) // 2
+    held_ms = round(times[split] - times[split - 1], 1) if len(times) > split else 0
     return dict(case=case, ack=status, binding={0:'tap', 4:'sequence'}.get(kind, kind),
-                reports=[r.hex(' ') for r in reports], ms=times, passed=status == 'ESP_OK' and reports == expected)
+                reports=[r.hex(' ') for r in reports], ms=times, held_ms=held_ms,
+                passed=status == 'ESP_OK' and reports == expected and times[0] < 200 and held_ms >= 200)
 
 
 def main():

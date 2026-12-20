@@ -25,7 +25,8 @@ void mp_hid_stop(void);
 /* Click: enqueue a complete tap chord or explicit down/up sequence by value. */
 void mp_hid_tap(const mp_action_t *action);
 
-/* Hold: the chord stays down until mp_hid_hold_release(). */
+/* Screen contact: press a chord, sequence or media key. The sender owns
+ * the matching release until mp_hid_hold_release() or a neutral barrier. */
 void mp_hid_hold_press(const mp_action_t *action);
 void mp_hid_hold_release(void);
 

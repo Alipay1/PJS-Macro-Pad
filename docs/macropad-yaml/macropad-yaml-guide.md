@@ -6,6 +6,8 @@
 
 ## 配置模板
 
+**只改组合键**时，直接用 `tap` 即可。下面「复制」在手指按下时按住 Ctrl 和 C，在手指抬起时依次释放 C 和 Ctrl。若要指定每个键的先后顺序，参考「工具」页右下角的 `Shift+Space`。两种写法都使用 `version: 1`，不需要额外的延时或触发字段。
+
 ```yaml
 version: 1
 start_page: work
@@ -20,6 +22,7 @@ pages:
     icon: {mode: ascii, value: W}
     grid: {rows: 2, cols: 2}
     keys:
+      # 按下：Ctrl → C；松手：先松 C，再松 Ctrl。
       - {at: [0, 0], label: 复制, highlight: true, action: {tap: [LEFT_CTRL, C]}}
       - {at: [0, 1], label: 向左, action: {hold: [LEFT]}}
       - {at: [1, 0], label: 静音, action: {consumer: MUTE}}
@@ -33,6 +36,7 @@ pages:
     keys:
       - at: [0, 0]
         label: Vim gg
+        # 第一次 G 必须先松开，第二次 G 一直保持到手指抬起。
         action:
           sequence:
             - down: G
@@ -41,6 +45,16 @@ pages:
             - up: G
       - {at: [0, 1], label: Esc, action: {tap: ['kbd:0x29']}}
       - {at: [1, 0], label: 工作, highlight: true, action: {goto: work}}
+      - at: [1, 1]
+        label: Shift+Space
+        action:
+          sequence:
+            # 手指按下：按住 Shift，再按住空格。
+            - down: LEFT_SHIFT
+            - down: SPACE
+            # 手指抬起或滑出：先松空格，再松 Shift。
+            - up: SPACE
+            - up: LEFT_SHIFT
 ```
 
 ## 字段说明
@@ -76,15 +90,25 @@ pages:
 
 ## 按键动作
 
-除 `hold` 外，动作都在手指点按并松开同一键帽时执行一次。
+键盘键和媒体键在手指按下键帽时开始发送，松手、滑出键帽或触摸中断时释放。滑到另一键不会触发新按键。长按时，电脑可能像对待实体键盘一样自动重复输入。
 
 | 动作 | 用法 |
 | --- | --- |
-| `tap` | 点按一个键或组合键。模板的 `[LEFT_CTRL, C]` 按住 Ctrl，点按 C，再松开 Ctrl。 |
-| `hold` | 手指按下键帽时按住列表中的键，松手或滑出键帽时释放。 |
-| `sequence` | 按顺序执行 1–32 步。每步用 `down` 按下或用 `up` 松开一个键盘键。开始和结束时所有键都松开；同一键的按下与松开必须交替。模板连续点按两次 G。 |
-| `consumer` | 发送一个媒体键，如 `MUTE`（静音）、`PLAY_PAUSE`（播放/暂停）或 `VOLUME_UP`（提高音量）。 |
-| `goto` | 切换到指定 ID 的页面，不发送键盘输入。 |
+| `tap` | 一个键或组合键。例如 `[LEFT_CTRL, C]` 在触屏时先按 Ctrl 再按 C，松手时先松 C 再松 Ctrl。 |
+| `hold` | 按下和释放时机与 `tap` 相同，键帽上另有「按住」提示。 |
+| `sequence` | 按顺序执行 1–32 步。每步用 `down` 按下或用 `up` 松开一个键盘键。开始和结束时所有键都松开；同一键的按下与松开必须交替。 |
+| `consumer` | 按下并保持媒体键，如 `MUTE`（静音）、`PLAY_PAUSE`（播放/暂停）或 `VOLUME_UP`（提高音量），松手时释放。 |
+| `goto` | 只在同一键帽上松手时跳转到指定页面，不发送键盘输入。 |
+
+`sequence` 以**最后一个 `down`** 为分界：触屏时按原顺序执行到这一步，松手时再依次执行末尾的 `up`。例如模板的 `Vim gg` 在触屏时发送 `G↓ → G↑ → G↓`，松手时发送最后一个 `G↑`。
+
+| 模板中的键 | 手指按下时发送 | 保持按住 | 抬起或滑出时发送 |
+| --- | --- | --- | --- |
+| 复制 | Ctrl↓、C↓ | Ctrl + C | C↑、Ctrl↑ |
+| Shift+Space | Shift↓、空格↓ | Shift + 空格 | 空格↑、Shift↑ |
+| Vim gg | G↓、G↑、G↓ | 第二个 G | G↑ |
+
+升级旧键表时，保留 `tap: [LEFT_SHIFT, SPACE]` 即可得到模板中相同的按下和释放顺序。不要把连续点按的 `down` 全部移到前面，否则可能变成组合键，或因重复按下被拒绝。USB 与蓝牙键盘共用同一套规则。
 
 `tap` 和 `hold` 的列表至少有一个键，同一键只写一次。组合中的普通键一起按、一起松；修饰键先按、后松。`tap`、`hold` 和 `sequence` 同时最多按住 6 个普通键，修饰键另计。
 
