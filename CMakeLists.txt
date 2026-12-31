@@ -62,9 +62,16 @@ target_compile_options(${fatfs_lib} PUBLIC
     "$<$<COMPILE_LANGUAGE:C,CXX>:SHELL:-include \"${fatfs_exfat_conf}\">"
 )
 
-idf_build_set_property(COMPILE_DEFINITIONS
-    "CFG_TUD_AUDIO=1;CFG_TUD_AUDIO_ENABLE_EP_IN=1;CFG_TUD_AUDIO_EP_IN_FLOW_CONTROL=1;CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX=98;CFG_TUD_AUDIO_FUNC_1_EP_IN_SW_BUF_SZ=448"
-    APPEND
+# The codec delivers 240 frames per DMA completion, not one USB packet at a
+# time. Keep 16 ms of mono PCM (three 5 ms bursts plus headroom) in the IN
+# FIFO. Only the software buffer grows; the FS/HS packet limits stay 98/14.
+idf_component_get_property(tusb espressif__tinyusb COMPONENT_LIB)
+target_compile_definitions(${tusb} PUBLIC
+    CFG_TUD_AUDIO=1
+    CFG_TUD_AUDIO_ENABLE_EP_IN=1
+    CFG_TUD_AUDIO_EP_IN_FLOW_CONTROL=1
+    CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX=98
+    CFG_TUD_AUDIO_FUNC_1_EP_IN_SW_BUF_SZ=1536
 )
 
 if(MP_READER_DIAGNOSTICS)
@@ -80,6 +87,5 @@ if(MP_READER_DIAGNOSTICS)
     if(CONFIG_TINYUSB_DEBUG_LEVEL LESS 1)
         message(FATAL_ERROR "MP_READER_DIAGNOSTICS requires CONFIG_TINYUSB_DEBUG_LEVEL >= 1")
     endif()
-    idf_component_get_property(tusb espressif__tinyusb COMPONENT_LIB)
     target_compile_definitions(${tusb} PRIVATE CFG_TUD_MSC_LOG_LEVEL=1)
 endif()

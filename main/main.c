@@ -144,10 +144,7 @@ void app_main(void)
     ESP_ERROR_CHECK(mp_ble_init());
     ESP_ERROR_CHECK(mp_wifi_init());
     boot_stage(&boot, MP_BOOT_AUDIO);
-    esp_err_t audio_err = mp_audio_init();
-    mp_bus_report(MP_SPEAKER, audio_err, 0, 0);
-    if (audio_err != ESP_OK) mp_bus_report(MP_MIC, audio_err, 0, 0);
-    if (audio_err != ESP_OK) ESP_LOGW(TAG, "speaker unavailable");
+    mp_audio_init();
 
     boot.stage = MP_BOOT_CARD;
     esp_err_t err = mp_boot_try(mp_card_boot_mount, boot_attempt, &boot);

@@ -1,18 +1,23 @@
 #include "mp_usb_audio.h"
 
 #include <math.h>
+#include <stdatomic.h>
 
 #include "tusb.h"
 #include "class/audio/audio_device.h"
 
-static volatile bool s_streaming;
-static volatile bool s_muted;
-static volatile uint16_t s_gain_q15 = 32767;
+/* Cover the worker's idle poll and the first DMA completion (5 ms each). */
+#define MP_AUDIO_PRIME_MS 12
+#define MP_GAIN_UNITY (1 << 15)
+_Static_assert(CFG_TUD_AUDIO_FUNC_1_EP_IN_SW_BUF_SZ >= 3 * MP_USB_AUDIO_BLOCK_FRAMES * sizeof(int16_t),
+               "USB microphone FIFO must absorb I2S bursts around its half-full target");
+
+static atomic_uint s_stream_id;
+static atomic_int s_gain_q15 = MP_GAIN_UNITY;
 static bool s_mute[2];
 static int16_t s_volume[2];
 static uint32_t s_sample_rate = MP_USB_AUDIO_SAMPLE_RATE;
 static uint8_t s_clock_valid = 1;
-static int16_t s_mono[MP_USB_AUDIO_FRAMES_PER_MS];
 
 static void update_gain(void)
 {
@@ -22,45 +27,58 @@ static void update_gain(void)
     } else if (attenuation > 0) {
         attenuation = 0;
     }
-    s_muted = s_mute[0] || s_mute[1];
-    s_gain_q15 = (uint16_t)(powf(10.0f, (float)attenuation / (20.0f * 256.0f)) * 32767.0f);
+    /* Publish mute and gain together. At 0 dB, preserve all 16 PCM bits. */
+    s_gain_q15 = (s_mute[0] || s_mute[1]) ? 0 :
+        (int32_t)(powf(10.0f, (float)attenuation / (20.0f * 256.0f)) * MP_GAIN_UNITY);
 }
 
 void mp_usb_audio_reset(void)
 {
-    s_streaming = false;
+    s_stream_id = 0;
     s_mute[0] = s_mute[1] = false;
     s_volume[0] = s_volume[1] = 0;
     update_gain();
 }
 
-bool mp_usb_audio_streaming(void)
+unsigned mp_usb_audio_stream_id(void)
 {
-    return s_streaming;
+    unsigned id = s_stream_id;
+    return id && tud_ready() ? id : 0;
 }
 
-size_t mp_usb_audio_write_stereo(const int16_t *samples, size_t frames)
+bool mp_usb_audio_streaming(void)
 {
-    if (!s_streaming || samples == NULL || frames != MP_USB_AUDIO_FRAMES_PER_MS) {
+    return mp_usb_audio_stream_id() != 0;
+}
+
+size_t mp_usb_audio_write_stereo(unsigned stream_id, const int16_t *samples, size_t frames)
+{
+    if (!stream_id || !samples || !frames || frames > MP_USB_AUDIO_BLOCK_FRAMES) {
         return 0;
     }
-    const bool muted = s_muted;
+    int16_t mono[MP_USB_AUDIO_BLOCK_FRAMES];
     const int32_t gain = s_gain_q15;
+    /* Board slots are FC,RE: microphone on the left, DAC reference on the right. */
     for (size_t i = 0; i < frames; ++i) {
-        int32_t sample = samples[i * 2];
-        s_mono[i] = muted ? 0 : (int16_t)((sample * gain) >> 15);
+        mono[i] = (int16_t)((samples[i * 2] * gain) >> 15);
     }
-    return tud_audio_write(s_mono, frames * sizeof(s_mono[0])) / sizeof(s_mono[0]);
+    if (stream_id != mp_usb_audio_stream_id()) return 0;
+    return tud_audio_write(mono, frames * sizeof(mono[0])) / sizeof(mono[0]);
 }
 
 bool tud_audio_set_itf_cb(uint8_t rhport, tusb_control_request_t const *request)
 {
     (void)rhport;
-    const bool streaming = TU_U16_LOW(request->wValue) != 0;
-    if (streaming) {
-        tud_audio_clear_ep_in_ff();
+    static unsigned next_id; /* Only the TinyUSB task opens streams. */
+    s_stream_id = 0;
+    if (request->wValue == 0) return true;
+    TU_VERIFY(request->wValue == 1 && tud_audio_clear_ep_in_ff());
+    const int16_t silence[MP_USB_AUDIO_FRAMES_PER_MS] = {0};
+    for (unsigned i = 0; i < MP_AUDIO_PRIME_MS; ++i) {
+        TU_VERIFY(tud_audio_write(silence, sizeof(silence)) == sizeof(silence));
     }
-    s_streaming = streaming;
+    if (++next_id == 0) ++next_id;
+    s_stream_id = next_id;
     return true;
 }
 
@@ -68,7 +86,7 @@ bool tud_audio_set_itf_close_ep_cb(uint8_t rhport, tusb_control_request_t const 
 {
     (void)rhport;
     (void)request;
-    s_streaming = false;
+    s_stream_id = 0;
     return true;
 }
 
