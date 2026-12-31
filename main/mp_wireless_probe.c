@@ -3,6 +3,7 @@
 #include "mp_wireless_hil.h"
 #include "freertos/FreeRTOS.h"
 #include "driver/sdmmc_host.h"
+#include "driver/gpio.h"
 #include "esp_log.h"
 #include "sdmmc_cmd.h"
 
@@ -19,8 +20,10 @@ void mp_wireless_probe_snapshot(mp_wireless_probe_t *out)
 esp_err_t __real_sdmmc_card_init(const sdmmc_host_t *host, sdmmc_card_t *card);
 esp_err_t __wrap_sdmmc_card_init(const sdmmc_host_t *host, sdmmc_card_t *card)
 {
+    const bool radio = host && !(host->flags & SDMMC_HOST_FLAG_SPI) && host->slot == SDMMC_HOST_SLOT_1;
+    int d0 = radio ? gpio_get_level(GPIO_NUM_14) : -1;
     esp_err_t err = __real_sdmmc_card_init(host, card);
-    if (host && !(host->flags & SDMMC_HOST_FLAG_SPI) && host->slot == SDMMC_HOST_SLOT_1) {
+    if (radio) {
         portENTER_CRITICAL(&lock);
         ++probe.enumerations;
         probe.enum_result = err;
@@ -30,7 +33,8 @@ esp_err_t __wrap_sdmmc_card_init(const sdmmc_host_t *host, sdmmc_card_t *card)
             ESP_LOGI("mp_sdio", "slot 1 enumeration: %s, functions=%u, clock=%d kHz",
                      esp_err_to_name(err), (unsigned)card->num_io_functions, card->real_freq_khz);
         } else {
-            ESP_LOGW("mp_sdio", "slot 1 enumeration failed: %s", esp_err_to_name(err));
+            ESP_LOGW("mp_sdio", "slot 1 enumeration failed: %s; DAT0 GPIO14 before=%d after=%d",
+                     esp_err_to_name(err), d0, gpio_get_level(GPIO_NUM_14));
         }
     }
     return err;

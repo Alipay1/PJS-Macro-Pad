@@ -16,6 +16,7 @@ def summarize(raw):
         m = re.search(pattern, text, re.MULTILINE)
         return m[1].strip() if m else None
 
+    profiles = re.findall(r'mp_card: TF ((?:SDMMC|SDSPI) \d+-bit \d+ kHz: \w+)', text)
     return {
         'ROM': match(r'^(rst:.*)'),
         'splash submit + backlight (boot ms)': match(r'I \((\d+)\) macropad: boot splash submitted, backlight on'),
@@ -23,6 +24,7 @@ def summarize(raw):
         'first keyboard frame (boot ms)': match(r'I \((\d+)\) mp_display: first keyboard frame submitted'),
         'TP_RST': match(r'mp_input: (TP_RST GPIO\d+ pad.*)'),
         'TF pads': match(r'mp_card: (TF gate GPIO\d+ off=.*|TF powered, idle pads: .*)'),
+        'TF attempts': ' -> '.join(profiles) or None,
         'touch': match(r'ST7123: Firmware version: (.*)') or match(r'mp_input: (touch probe .*|touch controller did not answer[^\r\n]*)'),
         'config source': match(r'macropad: config: [^\r\n]*from (sdcard|flash)\b') or
                          ('firmware' if 'macropad: using firmware pages' in text else None),

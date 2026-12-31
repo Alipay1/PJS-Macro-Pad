@@ -10,7 +10,13 @@
 ## 板级顺序
 
 - [`mp_touch_reset()`](../components/macropad_board/mp_touch.c) 在 LCD 打开前处理 `TP_RST`，不要与 `LCD_RST` 混用。运行期采样和故障恢复见[触摸控制器](touch-controller.md)。
-- [`mp_card.c`](../components/macropad_board/mp_card.c) 只在开机、无人持有总线时切换 TF 卡电源。断电前隔离主机信号引脚的输出和上拉，上电后再建立 SDSPI 总线。卡供电未稳定时，不用 `DET` 电平推断插拔；GPIO 读回也不能代替对卡座电压的测量。
+- [`mp_card.c`](../components/macropad_board/mp_card.c) 沿用 Board Manager 的低有效 GPIO4 和 ESP-IDF 挂载接口。切电前必须持有介质锁、关闭文件、释放旧挂载和 SPI 总线，且 USB 未持有卡。先隔离信号，开漏释放 GPIO4 关电 200 ms，撤销信号弱下拉后再开电等 60 ms。`off=1 on=0` 是预期的门极回读，不是卡座电压；异常时记录 `sd_power` 错误，仍尝试读卡。卡座供电要测 TF1 的 4 脚或 C14。
+
+## TF 卡恢复顺序
+
+- 读文件、保存键表和 USB MSC 使用同一档位。开机或检测到重新插卡后依次尝试 **四线 SDMMC 40 → 20 → 10 MHz，单线 SDMMC 5 MHz，SDSPI 20 → 5 MHz**。失败后先释放旧总线，请求断电，再试下一档。切换协议后时钟不可直接比较。每个新档和 MSC 接管前，使用 IDF 连读 8 次，每次 16 扇区；任一次失败都不接受该档。成功只表示通过了读探测，不是写测速结果。
+- 开机时由进度页逐次重试；运行中挂载或 MSC 打开失败时按同一张表尝试剩余档位，USB 一旦拿到卡就不再切换。文件读 I/O 异常时，关闭文件并重新挂载，再重读一次。缺文件、超长或 YAML 语法错误不触发切电，不重放写入，不自动格式化。连续挂载失败保留 3 秒退避，手动操作可清除退避。
+- `boot_probe.py` 的 `TF attempts` 汇总本次启动的尝试；成功行显示驱动报告的线宽与频率，失败行显示目标配置。确认 `config source: sdcard` 才说明键表来自卡上。无线与 TF 的互斥见[无线启动](wireless-startup.md)。
 
 ## 串口排查
 

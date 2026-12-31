@@ -64,7 +64,9 @@ void mp_reader_diag_probe(sdmmc_card_t *card)
 {
     uint8_t sector[512];
     uint32_t base = 0, limit = (uint32_t)card->csd.capacity;
-    ESP_LOGI(TAG, "SDSPI: %" PRIu32 " sectors x %d bytes, %d kHz", limit, card->csd.sector_size, card->real_freq_khz);
+    ESP_LOGI(TAG, "%s: %" PRIu32 " sectors x %d bytes, %d kHz",
+             (card->host.flags & SDMMC_HOST_FLAG_SPI) ? "SDSPI" : "SDMMC",
+             limit, card->csd.sector_size, card->real_freq_khz);
     if (card->csd.sector_size != sizeof(sector) || !limit) {
         ESP_LOGI(TAG, "FAT32 sample skipped: unsupported geometry");
         return;
