@@ -1,4 +1,5 @@
 #include "mp_aic.h"
+#include "mp_card.h"
 #include <stdatomic.h>
 #include "mp_wireless_hil.h"
 
@@ -76,8 +77,12 @@ esp_err_t mp_aic_ensure(void)
     }
     if (err == ESP_OK) {
         stage = "SDIO / firmware";
-        wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
-        err = MP_WL_CALL(MP_WL_AIC, esp_wifi_init(&config));
+        err = mp_card_set_radio_busy(true);
+        if (err == ESP_OK) {
+            wifi_init_config_t config = WIFI_INIT_CONFIG_DEFAULT();
+            err = MP_WL_CALL(MP_WL_AIC, esp_wifi_init(&config));
+            if (err != ESP_OK) mp_card_set_radio_busy(false);
+        }
     }
     if (err == ESP_OK) {
         s_ready = true;

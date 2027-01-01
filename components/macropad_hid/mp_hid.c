@@ -112,6 +112,9 @@ static const uint8_t hid_report_descriptor[] = {
 #define MP_HID_AUDIO_CONFIG_LEN (TUD_CONFIG_DESC_LEN + TUD_HID_DESC_LEN + TUD_AUDIO20_MIC_ONE_CH_DESC_LEN)
 #define MP_READER_CONFIG_LEN (MP_HID_AUDIO_CONFIG_LEN + TUD_MSC_DESC_LEN)
 
+_Static_assert(MP_AUDIO_FS_EP_SIZE <= CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX &&
+               MP_AUDIO_HS_EP_SIZE <= CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX, "UAC2 IN packet exceeds transfer buffer");
+
 static const uint8_t configuration_fs_descriptor[] = {
     TUD_CONFIG_DESCRIPTOR(1, 3, 0, MP_HID_AUDIO_CONFIG_LEN, 0, 100),
     TUD_HID_DESCRIPTOR(0, 4, false, sizeof(hid_report_descriptor), 0x81, 16, 1),
@@ -223,6 +226,9 @@ static void usb_event_cb(tinyusb_event_t *event, void *arg)
     switch (event->id) {
     case TINYUSB_EVENT_ATTACHED:
         ESP_LOGI(TAG, "USB attached");
+        /* A bus reset can reconfigure without a preceding detach callback.
+         * AudioStreaming always starts at alternate setting zero. */
+        mp_usb_audio_reset();
         ++s_epoch;
         s_suspended = false;
         s_neutral_pending = true;

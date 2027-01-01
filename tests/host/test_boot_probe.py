@@ -31,6 +31,16 @@ class BootProbe(unittest.TestCase):
         self.assertIsNone(reset_only['touch'])
         self.assertIsNone(reset_only['config source'])
 
+    def test_recovery_profiles_belong_to_the_current_boot(self):
+        first = b'I (10) mp_card: TF SDMMC 4-bit 10000 kHz: ESP_OK\r\n'
+        last = (b'rst:0x1 (POWERON)\r\n'
+                b'I (40) mp_card: TF SDMMC 1-bit 5000 kHz: ESP_ERR_TIMEOUT\r\n'
+                b'I (80) mp_card: TF SDSPI 1-bit 20000 kHz: ESP_OK\r\n')
+        record = summarize(first + last)
+        self.assertEqual(record['TF attempts'],
+                         'SDMMC 1-bit 5000 kHz: ESP_ERR_TIMEOUT -> SDSPI 1-bit 20000 kHz: ESP_OK')
+        self.assertIsNone(record['config source'])  # A good probe alone is not a loaded profile.
+
     def test_builtin_fallback_is_not_a_card_mount(self):
         self.assertEqual(summarize(b'W (6) macropad: using firmware pages (...)')['config source'], 'firmware')
 

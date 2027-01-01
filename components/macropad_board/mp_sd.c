@@ -29,7 +29,10 @@ static bool valid_path(const char *path)
 static esp_err_t read_mounted(const char *path, char **text, size_t *length, size_t max_length)
 {
     FILE *file = fopen(path, "rb");
-    if (file == NULL) return errno == ENOENT ? ESP_ERR_NOT_FOUND : ESP_FAIL;
+    if (file == NULL) {
+        if (errno == EIO || errno == ENODEV) return ESP_ERR_INVALID_RESPONSE;
+        return errno == ENOENT ? ESP_ERR_NOT_FOUND : ESP_FAIL;
+    }
     esp_err_t err = ESP_OK;
     /* The mount lock excludes USB and other writers. Size before allocation:
      * a tiny wheel icon should not reserve the entire 2 MiB file budget. */
@@ -42,9 +45,9 @@ static esp_err_t read_mounted(const char *path, char **text, size_t *length, siz
         size = (size_t)st.st_size;
         buffer = heap_caps_malloc_prefer(size + 1, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
         if (!buffer) err = ESP_ERR_NO_MEM;
-        else if (fread(buffer, 1, size, file) != size || ferror(file)) err = ESP_FAIL;
+        else if (fread(buffer, 1, size, file) != size || ferror(file)) err = ESP_ERR_INVALID_RESPONSE;
     }
-    if (fclose(file) != 0) err = ESP_FAIL;
+    if (fclose(file) != 0 && err == ESP_OK) err = ESP_FAIL;
     if (err != ESP_OK) { free(buffer); return err; }
     buffer[size] = 0;
     *text = buffer;
@@ -68,8 +71,17 @@ esp_err_t mp_sd_read_mounted(const char *path, const char *fallback, char **text
     if (!text || !length) { mp_card_fs_end(); return err; }
     *text = NULL; *length = 0;
     if (valid_path(path) && (!fallback || valid_path(fallback)) && limit && limit < SIZE_MAX) {
-        err = read_mounted(path, text, length, limit);
-        if (err == ESP_ERR_NOT_FOUND && fallback) err = read_mounted(fallback, text, length, limit);
+        const char *source = path;
+        err = read_mounted(source, text, length, limit);
+        if (err == ESP_ERR_NOT_FOUND && fallback) {
+            source = fallback;
+            err = read_mounted(source, text, length, limit);
+        }
+        if (err == ESP_ERR_INVALID_RESPONSE) {
+            err = mp_card_retry_read();
+            if (err != ESP_OK) return err;
+            err = read_mounted(source, text, length, limit);
+        }
     }
     err = finish_read(err, text, length);
     mp_bus_report(MP_SD, err, 1, *length);

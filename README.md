@@ -12,6 +12,7 @@
 
 用 USB 数据线将开发板的 **USB OTG** 口接到电脑。设备的 USB 产品名为 `PJS Macro Pad`，同时提供 HID 键盘和 48 kHz、16 位的单声道 USB 麦克风。
 
+- **麦克风**：在系统或录音软件的输入设备中选择 `ES8311 Microphone`。普通模式和读卡器模式都可录音；切换模式会让 USB 重新连接，需重新开始录音。板载扬声器只播放本地按键音。
 - **按键**：点「复制」发送 `Ctrl+C`；按住「向左」移动光标，松手即停。板载扬声器会播放一声短促的按键音。
 - **换页**：点顶部整条标题栏展开图标导航，再点收起；点带页号的图标直接跳转。也可滑动底部轮盘、点轮盘图标，或点自定义的 `goto` 键。页码旁的 **←** 回到上一个访问页，设置旁的 **→** 重访下一页，最多可回退 64 次。内置五页，每页两行五键。[媒体页示例](docs/images/ui/media.png)。
 - **设置**：点右下角的设置图标，可调节亮度、读写键表或开启 TF 读卡器。同一菜单还提供蓝牙键盘与双频 Wi-Fi 两项实验功能。启用蓝牙后，在电脑上选择 `PJS Macro Pad` 配对（[无线功能与调试](docs/wireless-startup.md)）。
@@ -66,6 +67,8 @@ python tools/dump_screen.py --port COM3 -o captures/screen.png
 </details>
 
 ### 主机检查
+
+完成固件构建后，可在 ESP-IDF 终端运行 `python tools/check_usb_audio.py --cc gcc`（使用电脑本机的 GCC 或 Clang）。脚本从 ELF 读取普通、读卡器两种模式的全速和高速描述符，检查 HID、MSC 端点，并用模拟采样测试 TinyUSB 麦克风的数据连续性、静音和重新开流，无需连接开发板。
 
 <details>
 <summary>运行本地测试（Python、Bun 和 C）</summary>

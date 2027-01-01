@@ -88,7 +88,9 @@ static esp_err_t msc_enter(void)
     s_system.msc = true;
     portEXIT_CRITICAL(&state_lock);
     mp_system_note("读卡器已开启");
-    ESP_LOGI(TAG, "card reader mode on");
+    ESP_LOGI(TAG, "card reader mode on: %s %u-bit %d kHz, MSC %d B",
+             (card->host.flags & SDMMC_HOST_FLAG_SPI) ? "SDSPI" : "SDMMC",
+             1u << card->log_bus_width, card->real_freq_khz, CONFIG_TINYUSB_MSC_BUFSIZE);
     return ESP_OK;
 
 restore_hid:

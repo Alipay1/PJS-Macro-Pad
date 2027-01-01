@@ -107,17 +107,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('-p', '--port', required=True)
     parser.add_argument('--log', type=Path)
+    parser.add_argument('--mib', type=int, choices=(1, 4, 8, 16, 32, 64),
+                        help='time a sequential write of this many MiB instead of the 32 KiB smoke test')
     args = parser.parse_args()
-    b = Board(args.port)
     name = f'mp-verify-{secrets.token_hex(6)}.bin'
-    payload = secrets.token_bytes(32768)
+    payload = secrets.token_bytes(args.mib * 1024**2 if args.mib else 32768)
+    b = Board(args.port)
     try:
         root = b.enter()
+        if args.mib:
+            print(next(line for line in b.lines if 'card reader mode on' in line))
         print(f'Writing {root / name}', flush=True)
+        start = time.perf_counter()
         with (root / name).open('xb') as f:
             f.write(payload)
             f.flush()
             os.fsync(f.fileno())
+        elapsed = time.perf_counter() - start
         b.leave(root)
         time.sleep(1)
         root = b.enter()
@@ -125,10 +131,14 @@ def main():
             raise RuntimeError('on-card data changed after reconnect')
         (root / name).unlink()
         b.leave(root)
-        errors = [line for line in b.lines if re.search(r'READ\(10\).*failed|WRITE\(10\).*failed|Write failed|ESP_ERR_(INVALID_CRC|TIMEOUT)|Guru Meditation|panic\(\)', line)]
+        errors = [line for line in b.lines if re.search(
+            r'READ\(10\).*failed|WRITE\(10\).*failed|Write failed|ESP_ERR_(INVALID_CRC|TIMEOUT)|'
+            r'touch sample rejected|assert failed|Guru Meditation|panic\(\)', line)]
         if errors:
             raise RuntimeError(errors[:5])
-        print(f'32 KiB survived direct exit and re-enumeration: {hashlib.sha256(payload).hexdigest()}; HID restored')
+        if args.mib:
+            print(f'Write including flush/close: {args.mib} MiB in {elapsed:.3f} s, {args.mib / elapsed:.2f} MiB/s')
+        print(f'{len(payload) // 1024} KiB survived direct exit and re-enumeration: {hashlib.sha256(payload).hexdigest()}; HID restored')
     finally:
         b.close()
         if args.log:

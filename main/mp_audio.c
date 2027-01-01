@@ -20,15 +20,13 @@
 #define MP_AUDIO_QUEUE_DEPTH 4
 
 static const char *TAG = "mp_audio";
-#ifdef MP_BOARD_HIL
 static bool mic_ready;
-#endif
 static QueueHandle_t s_clicks;
 /* Codec copies PCM into its I2S DMA buffers. Keep this waveform and audio
  * worker stacks out of internal SRAM needed by concurrent SD and SDIO DMA. */
 #define CLICK_BYTES (MP_AUDIO_CLICK_FRAMES * MP_AUDIO_CHANNELS * sizeof(int16_t))
 static int16_t *s_click_pcm;
-static int16_t s_mic_pcm[MP_USB_AUDIO_FRAMES_PER_MS * MP_AUDIO_CHANNELS];
+static int16_t s_mic_pcm[MP_USB_AUDIO_BLOCK_FRAMES * MP_AUDIO_CHANNELS];
 
 static void render_click(void)
 {
@@ -58,43 +56,58 @@ esp_err_t mp_audio_test_mic(uint32_t ticket)
 static void microphone_task(void *arg)
 {
     (void)arg;
+    bool rx_on = true; /* esp_codec_dev_open starts the input channel. */
+    unsigned capture_id = 0;
     while (true) {
         uint32_t ticket = 0;
 #ifdef MP_BOARD_HIL
         ticket = __atomic_exchange_n(&mic_ticket, 0, __ATOMIC_ACQUIRE);
 #endif
-        if (!ticket && !mp_usb_audio_streaming()) {
+        const unsigned stream = mp_usb_audio_stream_id();
+        esp_err_t ret = ESP_OK;
+        /* Restart RX even if the host closed and reopened during a read.
+         * Enabling RX clears queued DMA data without restarting the DAC. */
+        if (rx_on && (!stream || stream != capture_id)) {
+            ret = mp_codec_enable_input(false);
+            if (ret == ESP_OK) rx_on = false;
+        }
+        if (!ticket && !stream && ret == ESP_OK) {
             vTaskDelay(pdMS_TO_TICKS(5));
             continue;
         }
-        int ret = mp_codec_read(s_mic_pcm, sizeof(s_mic_pcm));
+        if (!rx_on) {
+            ret = mp_codec_enable_input(true);
+            rx_on = ret == ESP_OK;
+            capture_id = stream;
+        }
+        if (ret == ESP_OK) ret = mp_codec_read(s_mic_pcm, sizeof(s_mic_pcm));
         if (ticket) {
             int peak = 0;
-            for (unsigned i=0; ret == ESP_OK && i<sizeof(s_mic_pcm)/sizeof(*s_mic_pcm); ++i) {
-                int mag = abs(s_mic_pcm[i]); if (mag > peak) peak = mag;
+            for (unsigned i = 0; ret == ESP_OK && i < MP_USB_AUDIO_BLOCK_FRAMES; ++i) {
+                int mag = abs(s_mic_pcm[i * MP_AUDIO_CHANNELS]);
+                if (mag > peak) peak = mag;
             }
-            mp_bus_send(MP_MIC, (mp_board_event_t){ret == ESP_OK ? ESP_OK : ESP_FAIL, MP_USB_AUDIO_FRAMES_PER_MS, peak, ticket});
+            mp_bus_send(MP_MIC, (mp_board_event_t){ret, ret == ESP_OK ? MP_USB_AUDIO_BLOCK_FRAMES : 0, peak, ticket});
         }
         if (ret != ESP_OK) {
             ESP_LOGW(TAG, "microphone read failed: 0x%x", ret);
             vTaskDelay(pdMS_TO_TICKS(10));
             continue;
         }
-        mp_usb_audio_write_stereo(s_mic_pcm, MP_USB_AUDIO_FRAMES_PER_MS);
+        mp_usb_audio_write_stereo(stream, s_mic_pcm, MP_USB_AUDIO_BLOCK_FRAMES);
     }
 }
 
 static esp_err_t microphone_init(void)
 {
+    if (mic_ready) return ESP_OK;
     esp_err_t err = mp_codec_open(true, MP_AUDIO_SAMPLE_RATE);
     if (err != ESP_OK) return err;
     if (xTaskCreatePinnedToCoreWithCaps(microphone_task, "mp_microphone", 4096, NULL, 5, NULL, 1, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
         mp_codec_close(true);
         return ESP_ERR_NO_MEM;
     }
-#ifdef MP_BOARD_HIL
     mic_ready = true;
-#endif
     ESP_LOGI(TAG, "ES8311 microphone ready, %u Hz", MP_AUDIO_SAMPLE_RATE);
     return ESP_OK;
 }
@@ -112,7 +125,7 @@ static void audio_task(void *arg)
     }
 }
 
-esp_err_t mp_audio_init(void)
+static esp_err_t speaker_init(void)
 {
     if (s_clicks != NULL) {
         return ESP_OK;
@@ -135,12 +148,22 @@ esp_err_t mp_audio_init(void)
         return ESP_ERR_NO_MEM;
     }
     ESP_LOGI(TAG, "ES8311 speaker ready, %u Hz", MP_AUDIO_SAMPLE_RATE);
+    return ESP_OK;
+}
+
+void mp_audio_init(void)
+{
+    esp_err_t speaker_err = speaker_init();
+    mp_bus_report(MP_SPEAKER, speaker_err, 0, 0);
+    if (speaker_err != ESP_OK) {
+        ESP_LOGW(TAG, "speaker unavailable: %s", esp_err_to_name(speaker_err));
+    }
+    /* A missing click buffer/task must not disable USB capture. */
     esp_err_t mic_err = microphone_init();
     mp_bus_report(MP_MIC, mic_err, 0, 0);
     if (mic_err != ESP_OK) {
         ESP_LOGW(TAG, "USB microphone unavailable: %s", esp_err_to_name(mic_err));
     }
-    return ESP_OK;
 }
 
 void mp_audio_play_key(void)

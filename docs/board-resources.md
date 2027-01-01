@@ -12,7 +12,7 @@
 |---|---|---|
 | `lcd`, `backlight` | Board Manager + DPI/PPA；LEDC PWM | 面板宽/高；亮度百分比/保留 |
 | `touch` | 独立 ST7123 I²C 采样任务 → 事件 → PocketJS | 原始 x/y，`-1/-1` 为抬起；错误时走取消 |
-| `sd`, `sd_power`, `card_detect` | SDSPI/FatFs；GPIO4 电源门控，BSP 卡检测脚 | mount/read/replace/verify 为 0/1/2/3，detail 为字节数或 0；门控开/上电前电平；有卡为 1 |
+| `sd`, `sd_power`, `card_detect` | SDMMC / SDSPI + FatFs；GPIO4 电源门控，BSP 卡检测脚 | mount/read/replace/verify 为 0/1/2/3，detail 为字节数或 0；门控开/上电前电平；有卡为 1 |
 | `speaker`, `mic` | ES8311 DAC/ADC + I²S，NS4150 常开；ADC 任务向 UAC 提交 PCM | 初始化为 0；完成的帧数，麦克风测试另给峰值（不保存录音） |
 | `camera` | GC4023、SCCB、MIPI-CSI、V4L2 | 成功实际出帧后给宽/高；不能用 BSP 返回 init 成功代替出帧 |
 | `wifi`, `ble` | AIC8800 共用初始化；原有 STA / NimBLE HID 工作者 | Wi‑Fi 状态/版本计数；BLE 状态/启用位 |
@@ -71,11 +71,18 @@ python tools/boot_probe.py -p COM3 --en-ms 150 -o captures/boot.log
 python tools/wheel_bench.py -p COM3 -n 2 -o captures/wheel.json
 python tools/dump_screen.py -p COM3 -o captures/screen.png
 python tools/reader_smoke.py -p COM3 --log captures/reader.log
+python tools/reader_smoke.py -p COM3 --mib 32 --log captures/reader-32m.log
 python tools/touch_smoke.py -p COM3 --idle --cycles 3 --log captures/touch-msc.jsonl
 python tools/wireless_smoke.py -p COM3 --reset both --log captures/radio.log
 ```
 
 读卡器专项要求 Windows、FAT/FAT32 卡和 OTG 数据线；只写识别为本产品 VID/PID **及序列号**的卷。`wireless_smoke.py` 分别跑 `error-path`、`faults`、`ble-first`、`wifi-first`、`both`，每项要求新启动且未导出 TF 卡。缺少物理摄像头/卡/无线对端不是测试通过。实触、物理 BOOT、亮度观感、声学质量和 BLE 配对按键需另行人工验收。
+
+### TF 卡与 MSC 吞吐量
+
+用 `MP_HIL_SETTINGS=ON` 构建，关闭 `MP_READER_DIAGNOSTICS`，避免逐命令日志影响测速。`--mib 32` 新建随机文件，计时包含写入、刷新和关闭，不含模式切换。退出读卡器、重新枚举并逐字节验证后才删除测试文件。比较固件时用同一张卡、同一 USB 口。普通固件不响应 `MPSET`。
+
+USB 读卡器沿用应用已选的 SDMMC 或 SDSPI 档位和 `esp_tinyusb` 的 SD 卡后端。串口如 `card reader mode on: SDMMC 4-bit 20000 kHz, MSC 8192 B` 表示驱动报告的接口、线宽、时钟和每次 USB 传输的缓冲上限。不能用 BSP 的四线布线推断实际速率。对比测试还应检查 `touch bus errors` 是否增长，以及退出时键表能否重新加载。
 
 ## 恢复普通固件
 
